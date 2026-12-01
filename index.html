@@ -3046,7 +3046,12 @@ function setDateFilter(f) {
 // ════════════════════════════════════════
 //  MODAL — ADD / EDIT
 // ════════════════════════════════════════
+// One id per new transaction: every retry of the same save sends it again,
+// so the server stores it once (see addTransaction in Code.gs)
+const newTxId = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, "0")).join("");
+
 function openAddModal() {
+  S.txId = newTxId();
   g("sh-title").textContent = "Add Transaction";
   g("f-save").textContent   = "Save";
   g("f-date").value         = todayISO();
@@ -3222,6 +3227,8 @@ async function saveTransaction() {
     return;
   }
 
+  if (S.savingTx) return;   // double tap while the first save is still running
+  S.savingTx = true;
   const saveBtn = g("f-save");
   saveBtn.disabled = true;
   saveBtn.innerHTML = '<div class="btn-spin"></div>';
@@ -3257,12 +3264,17 @@ async function saveTransaction() {
   };
   if (editId) params.id    = editId;
   if (editMo) params.month = editMo;
+  if (!editId) params.txId = S.txId || (S.txId = newTxId());
 
   try {
     const res = await apiGET(params);
     if (res.success) {
       toast(editId ? "Transaction updated!" : "Transaction added!", "success");
       closeModal();
+      // Retry after a failed reply, and the first try was in fact stored: the
+      // balance read for this try already has this expense, so add it back
+      if (res.duplicate && S.txFailed === params.txId && salaryBalanceBefore !== null) salaryBalanceBefore += amount;
+      if (!editId) { S.txId = newTxId(); S.txFailed = null; }   // next add is a new transaction
 
       // v3.0 FIX — Salary→Saving overflow (corrected logic):
       // Only deduct the amount that EXCEEDS the available salary balance from
@@ -3311,10 +3323,16 @@ async function saveTransaction() {
       toast(res.error || "Save failed", "error");
     }
   } catch (e) {
-    toast((e.message || "Error saving transaction") + " Check the list before saving again.", "error");
+    // Save again is safe: the same txId is sent, so it is not added twice
+    if (!editId) S.txFailed = params.txId;
+    toast((e.message || "Error saving transaction") + " Tap Save again — it won't be added twice.", "error");
     loadAll();
   }
+  finishSave(saveBtn, editId);
+}
 
+function finishSave(saveBtn, editId) {
+  S.savingTx = false;
   saveBtn.disabled    = false;
   saveBtn.textContent = editId ? "Update" : "Save";
 }
@@ -4150,6 +4168,7 @@ function renderRentDash() {
     .map(h => {
       const r = +h.rent > 0 ? rentMonths(h, "rent").find(x => x.month === ym) : null;
       const w = rentMonths(h, "water").find(x => x.month === ym);
+      const hasWater = RT.bills.some(b => b.houseId === h.id);   // water house, no reading this month → ₹0
       const prev = rentPrevDue(h, ym);   // earlier months still unpaid, carried in
       if (!r && !w && !prev.amt) return null;
       const amt = (r ? r.rent : 0) + (w ? w.rent : 0) + prev.amt;
@@ -4160,7 +4179,7 @@ function renderRentDash() {
         <tr data-id="${esc(h.id)}">
           <td><b>${esc(h.name)}</b>${h.tenant ? `<span class="sm">${esc(h.tenant)}</span>` : ""}</td>
           <td class="${cls(r)}">${r ? `<span class="dash-pay" data-pay="rent">${fmtINR(r.rent)}</span>` : "—"}</td>
-          <td class="${cls(w)}">${w ? `<span class="dash-pay" data-pay="water">${fmtINR(w.rent)}</span>` : "—"}</td>
+          <td class="${cls(w)}">${w ? `<span class="dash-pay" data-pay="water">${fmtINR(w.rent)}</span>` : hasWater ? fmtINR(0) : "—"}</td>
           <td class="${due > 0 ? "fin-no" : "fin-yes"}">${due > 0 ? `<span class="rm-line"><span class="dash-pay" data-pay="total">${fmtINR(due)} Due</span><button class="rm-btn rm-ico" data-remind="${esc(h.id)}" title="Remind">📲</button></span>` : fmtINR(paid) + " Paid"}${
             due > 0 && (paid > 0 || prev.amt) ? `<span class="sm">${[paid > 0 ? "Paid " + fmtINR(paid) : "", prev.amt ? `incl. ${fmtINR(prev.amt)} prev (${prev.months.join(", ")})` : ""].filter(Boolean).join(" · ")}</span>` : ""}</td>
         </tr>` };
@@ -4225,13 +4244,13 @@ function renderRentList() {
     return;
   }
   const now = rentYm();
-  let expected = 0, received = RT.sub === "rent" ? rentCollected(now) : 0, totalDue = 0, pendMonths = 0;
+  let expected = 0, received = RT.sub === "rent" ? rentCollected(now) : 0, totalDue = 0, totalPrev = 0;
   const recvIds = new Set();   // received & no due → shown below
   const dueOf = {}, recvOf = {};
   const card = h => {
     const rows = rentMonths(h), cur = rows.find(r => r.month === now), due = rentDue(rows);
-    totalDue += due;
-    pendMonths += rows.filter(r => r.status === "pend" || r.status === "part").length;
+    const prev = rentPrevDue(h, now, RT.sub);   // earlier months still unpaid, carried in
+    totalDue += due; totalPrev += prev.amt;
     if (h.active !== "No" && cur) { expected += cur.rent; received += cur.paid; }
     if (cur && cur.status === "paid" && due <= 0) recvIds.add(h.id);
     dueOf[h.id] = due; recvOf[h.id] = cur ? cur.paid : 0;
@@ -4239,12 +4258,13 @@ function renderRentList() {
       : cur.status === "part" ? rentBadge("part", `${fmtINR(cur.balance)} due`)
       : cur.status === "up" ? rentBadge("up", "Due " + fmtShortDate(cur.due))
       : rentBadge(cur.status);
-    const remind = (cur && cur.balance > 0) || rentPrevDue(h, now, RT.sub).amt > 0
+    const remind = (cur && cur.balance > 0) || prev.amt > 0
       ? `<button class="rm-btn rm-ico" data-remind="${esc(h.id)}" title="Remind">📲</button>` : "";
     const dep = RT.sub === "rent" && depositInfo(h).pending > 0
       ? `<span class="sm" style="color:var(--am)">Deposit ${fmtINR(depositInfo(h).pending)}</span>` : "";
     const charge = RT.sub === "water"
-      ? (rows[0] ? `${fmtINR(rows[0].rent)}<span class="sm">${rows[0].label} · ${fmtL(rows[0].bill.usage)}</span>` : "—")
+      // selected month only: no reading yet → ₹0 (month-wise charge not created)
+      ? (cur ? `${fmtINR(cur.rent)}<span class="sm">${fmtL(cur.bill.usage)}</span>` : `${fmtINR(0)}<span class="sm">No reading</span>`)
       : `${fmtINR(rentAt(h, now))}<span class="sm">Due ${ordinal(h.dueDay || 1)}</span>`;
     return `
         <tr data-id="${esc(h.id)}">
@@ -4253,7 +4273,8 @@ function renderRentList() {
           <td>${badge}</td>
           <td class="${due > 0 ? "fin-no" : "fin-yes"}">${remind
             ? `<span class="rm-line"><span>${due > 0 ? fmtINR(due) + " Due" : "—"}</span>${remind}</span>`
-            : due > 0 ? fmtINR(due) + " Due" : cur && cur.paid > 0 ? fmtINR(cur.paid) + " Paid" : "—"}${dep}</td>
+            : due > 0 ? fmtINR(due) + " Due" : cur && cur.paid > 0 ? fmtINR(cur.paid) + " Paid" : "—"}${
+            prev.amt > 0 ? `<span class="sm">incl. ${fmtINR(prev.amt)} prev (${prev.months.join(", ")})</span>` : ""}${dep}</td>
         </tr>`;
   };
   const byLabel = (a, b) => houseLabel(a).localeCompare(houseLabel(b));
@@ -4265,14 +4286,14 @@ function renderRentList() {
   const cards  = `
     <div class="fin-table-wrap"><table class="fin-table dash fit">
       <colgroup><col style="width:25%"><col style="width:24%"><col style="width:24%"><col style="width:27%"></colgroup>
-      <thead><tr><th>House No</th><th>${RT.sub === "water" ? "Last Bill" : "Rent"}</th><th>Status</th><th>Paid / Due</th></tr></thead>
+      <thead><tr><th>House No</th><th>${RT.sub === "water" ? "Water" : "Rent"}</th><th>Status</th><th>Paid / Due</th></tr></thead>
       <tbody>${body}${vacantRows}</tbody>
     </table></div>`;
   g("rent-summary").innerHTML = `
     <div class="rent-stats">
       <div class="rent-stat"><div class="l">${MONTHS[+now.slice(5) - 1]} ${sub.short}</div><div class="v">${fmtINR(expected)}</div><div class="s">Expected</div></div>
       <div class="rent-stat"><div class="l">Received</div><div class="v" style="color:var(--gr)">${fmtINR(received)}</div><div class="s">${ymLabel(now)}</div></div>
-      <div class="rent-stat"><div class="l">Total Due</div><div class="v" style="color:${totalDue > 0 ? "var(--rd)" : "var(--gr)"}">${fmtINR(totalDue)}</div><div class="s">${pendMonths ? pendMonths + " month" + (pendMonths > 1 ? "s" : "") : "All clear"}</div></div>
+      <div class="rent-stat"><div class="l">Total Due</div><div class="v" style="color:${totalDue > 0 ? "var(--rd)" : "var(--gr)"}">${fmtINR(totalDue)}</div><div class="s">${totalPrev > 0 ? "incl. " + fmtINR(totalPrev) + " prev pending" : totalDue > 0 ? "This month" : "All clear"}</div></div>
     </div>`;
   g("rent-list").innerHTML = cards;
 }
@@ -4298,7 +4319,7 @@ function renderRentHouse() {
   const h = RT.houses.find(x => x.id === RT.activeId);
   if (!h) { closeRentHouse(); return; }
   const rows = rentMonths(h), due = rentDue(rows);
-  const pend = rows.filter(r => r.status === "pend" || r.status === "part").length;
+  const prev = rentPrevDue(h, rentYm(), RT.sub);   // months before the selected one, still unpaid
   const row = (l, v, cls = "") => `<div class="carry-row"><span class="carry-month">${l}</span><span class="carry-amt ${cls}">${v}</span></div>`;
   g("rent-h-head").innerHTML = `
     <div class="fin-head-row">
@@ -4326,7 +4347,7 @@ function renderRentHouse() {
     })() : ""}
     ${row(`${RENT_SUB[RT.sub].short} Received`, fmtINR(rows.reduce((t, r) => t + r.paid, 0)), "pos")}
     ${row(`${RENT_SUB[RT.sub].short} Due`, fmtINR(due), due > 0 ? "neg" : "pos")}
-    ${row("Pending Months", pend ? pend + " month" + (pend > 1 ? "s" : "") : "No due", pend ? "neg" : "pos")}
+    ${row("Previous Pending", prev.amt > 0 ? `${fmtINR(prev.amt)} <span style="font-size:.7rem;color:var(--tx3)">(${prev.months.join(", ")})</span>` : "No due", prev.amt > 0 ? "neg" : "pos")}
     ${h.note ? `<div class="fin-sub" style="margin:.2rem 0 .4rem">📝 ${esc(h.note)}</div>` : ""}`;
   g("rent-h-table").innerHTML = rows.length ? `
     <div class="fin-table-wrap"><table class="fin-table fit">

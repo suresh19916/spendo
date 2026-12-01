@@ -444,7 +444,20 @@ function getTransactions(p) {
   return { success: true, transactions: rows, month: month };
 }
 
+// A save that is slow (or whose reply is lost) used to be sent again — by the
+// user tapping Save again or by the browser retrying the GET — and each one
+// appended a row. The client now sends its own txId (same on every retry of
+// one save); a txId already in the month sheet returns the saved row instead
+// of appending. The script lock stops two saves interleaving in
+// rebuildMonthSheetOrder (read all rows → clear → write back).
 function addTransaction(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return addTransactionLocked(p); }
+  finally { lock.releaseLock(); }
+}
+
+function addTransactionLocked(p) {
   const ss       = SpreadsheetApp.getActiveSpreadsheet();
   // FIX: parse the incoming date string and store as formatted YYYY-MM-DD.
   // Using Utilities.formatDate prevents GAS from storing a Date object,
@@ -459,8 +472,17 @@ function addTransaction(p) {
   var month      = MONTHS[!isNaN(dateObj.getTime()) ? dateObj.getMonth() : new Date().getMonth()];
   var txYear     = !isNaN(dateObj.getTime()) ? dateObj.getFullYear() : new Date().getFullYear();
   var sheet      = getMonthSheet(ss, monthSheetKey(month, txYear), true);
-  var id         = Utilities.getUuid().substring(0, 8);
+  var txId       = String(p.txId || "").trim().toLowerCase();
+  var id         = /^[0-9a-f]{8}$/.test(txId) ? txId : Utilities.getUuid().substring(0, 8);
   var amount     = parseFloat(p.amount) || 0;
+
+  // Retry of a save that already went through → no second row
+  if (txId && sheet.getLastRow() > 1) {
+    var ids = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) {
+      if (String(ids[i][0]) === id) return { success: true, id: id, month: month, duplicate: true };
+    }
+  }
 
   // 8-column row
   sheet.appendRow([
@@ -480,6 +502,13 @@ function addTransaction(p) {
 }
 
 function updateTransaction(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return updateTransactionLocked(p); }
+  finally { lock.releaseLock(); }
+}
+
+function updateTransactionLocked(p) {
   const ss    = SpreadsheetApp.getActiveSpreadsheet();
   const month = p.month || getCurrentMonth();
   const year  = resolveYear(p);
@@ -527,6 +556,13 @@ function updateTransaction(p) {
 }
 
 function deleteTransaction(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return deleteTransactionLocked(p); }
+  finally { lock.releaseLock(); }
+}
+
+function deleteTransactionLocked(p) {
   const ss    = SpreadsheetApp.getActiveSpreadsheet();
   const month = p.month || getCurrentMonth();
   const year  = resolveYear(p);
