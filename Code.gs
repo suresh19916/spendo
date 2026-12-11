@@ -2579,6 +2579,7 @@ function rentModel(ss) {
     houses: vals(houses).map(function(h) {
       return { id: h.id, userName: h.userName || "", name: h.name || "", tenant: h.tenant || "", phone: h.phone || "", rent: rentNum(h.rent),
         deposit: rentNum(h.deposit), occupied: h.occupied || "", dueDay: parseInt(h.dueDay, 10) || 1, start: h.start || "",
+        firstRent: rentNum(h.firstRent),   // > 0: pro-rata rent of the first due month (occupied → first due date)
         active: h.active === "No" ? "No" : "Yes", note: h.note || "", closed: h.closed || null, depTracked: !!h.depTracked,
         rentHistory: Array.isArray(h.rentHistory) ? h.rentHistory : [],
         createdAt: h.createdAt || "" };
@@ -2666,10 +2667,11 @@ function saveHouse(p) {
     name: String(p.name || "").trim(), tenant: String(p.tenant || "").trim(),
     rent: rentNum(p.rent), deposit: rentNum(p.deposit), occupied: p.occupied ? finDate(p.occupied) : "",
     phone: String(p.phone || "").replace(/[^\d+]/g, ""),
-    dueDay: parseInt(p.dueDay, 10) || 0, start: String(p.start || "").trim(), note: String(p.note || "").trim()
+    dueDay: parseInt(p.dueDay, 10) || 0, start: String(p.start || "").trim(), note: String(p.note || "").trim(),
+    firstRent: Math.round(rentNum(p.firstRent))   // 0 = first month at full rent
   };
   if (!h.name) return { success: false, error: "Enter house no." };
-  if (h.rent < 0 || h.deposit < 0) return { success: false, error: "Amounts can't be negative." };
+  if (h.rent < 0 || h.deposit < 0 || h.firstRent < 0) return { success: false, error: "Amounts can't be negative." };
   if (h.dueDay < 1 || h.dueDay > 31) return { success: false, error: "Due date must be 1 to 31." };
   if (!/^\d{4}-\d{2}$/.test(h.start)) return { success: false, error: "Select due date." };
   const id = String(p.id || "");
@@ -2771,7 +2773,7 @@ function saveRentPayment(p) {
     const bill = m.bills.filter(function(b) { return b.houseId === h.id && b.month === x.month; })[0];
     const owed = x.kind === "deposit" ? h.deposit
       : x.kind === "water" ? (bill ? bill.amount : 0)
-      : (others.length && others[0].expected ? others[0].expected : x.expected || rentAt(h, x.month));
+      : (others.length && others[0].expected ? others[0].expected : x.expected || rentOfMonth(h, x.month));
     const left = owed - others.reduce(function(t, y) { return t + y.amount + (y.adjust || 0); }, 0);
     if (x.amount > left + 0.001) return { success: false, error: "Amount is more than the balance ₹" + Math.max(0, left) + "." };
     // Water partial + "Adjust": the rest of the bill is written off (not received)
@@ -2816,7 +2818,7 @@ function saveRentPayTotal(p) {
       const pays = m.payments.filter(function(y) { return y.houseId === h.id && y.kind === kind && y.month === month; });
       const bill = m.bills.filter(function(b) { return b.houseId === h.id && b.month === month; })[0];
       const owed = kind === "water" ? (bill ? bill.amount : 0)
-        : (pays.length && pays[0].expected ? pays[0].expected : rentNum(it.expected) || rentAt(h, month));
+        : (pays.length && pays[0].expected ? pays[0].expected : rentNum(it.expected) || rentOfMonth(h, month));
       const left = owed - pays.reduce(function(t, y) { return t + y.amount + (y.adjust || 0); }, 0);
       if (amount > left + 0.001) {
         return { success: false, error: (kind === "water" ? "Water" : "Rent") + " " + rentYmLabel(month) + ": amount is more than the balance ₹" + Math.max(0, left) + "." };
@@ -2939,6 +2941,12 @@ function rentAt(h, ym) {
   return r;
 }
 
+// Rent owed for month ym: the first due month can be pro-rata (firstRent —
+// occupied date → first due date), every other month the full rentAt
+function rentOfMonth(h, ym) {
+  return h.firstRent > 0 && ym === h.start ? h.firstRent : rentAt(h, ym);
+}
+
 // Unpaid water bills of a house: [{ month, amount, balance }]
 function rentWaterDues(m, h) {
   return m.bills.filter(function(b) { return b.houseId === h.id; }).map(function(b) {
@@ -2967,7 +2975,7 @@ function rentHouseMonths(h, payments) {
   for (let ym = start; ym <= end; ym = rentYmAdd(ym, 1)) {
     const mp = pays.filter(function(x) { return x.month === ym; })
       .sort(function(a, b) { return String(a.paidOn).localeCompare(String(b.paidOn)); });
-    const rent = mp.length && mp[0].expected ? mp[0].expected : rentAt(h, ym);
+    const rent = mp.length && mp[0].expected ? mp[0].expected : rentOfMonth(h, ym);
     if (!rent && !mp.length) continue;
     const paid = mp.reduce(function(t, x) { return t + x.amount; }, 0);
     const adj = mp.reduce(function(t, x) { return t + (x.adjust || 0); }, 0);
@@ -3009,7 +3017,7 @@ function writeRentYearSheets(ss, m) {
     // no month yet (first due date ahead): keep the house in this year (or its start year if earlier)
     if (!yearList.length) yearList.push(sheetYear(String(h.start || h.createdAt || remToday())));
     const houseJson = JSON.stringify({ id: h.id, userName: h.userName, name: h.name, tenant: h.tenant, phone: h.phone || "", rent: h.rent,
-      deposit: h.deposit, occupied: h.occupied, dueDay: h.dueDay, start: h.start, active: h.active, note: h.note,
+      deposit: h.deposit, occupied: h.occupied, dueDay: h.dueDay, start: h.start, firstRent: h.firstRent || 0, active: h.active, note: h.note,
       closed: h.closed || null, depTracked: !!h.depTracked, rentHistory: h.rentHistory || [], createdAt: h.createdAt });
     const strip = function(o, drop) { const c = {}; Object.keys(o).forEach(function(k) { if (drop.indexOf(k) < 0) c[k] = o[k]; }); return c; };
     yearList.forEach(function(y) {

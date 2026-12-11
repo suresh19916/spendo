@@ -371,6 +371,18 @@ img{-webkit-user-drag:none}
 .fin-title{font-family:'Syne',sans-serif;font-weight:800;font-size:.95rem;margin-bottom:.8rem}
 .fin-sec{font-size:.68rem;color:var(--tx3);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:1rem 0 .5rem}
 .fin-hint{font-size:.72rem;color:var(--ac2);margin:-.4rem 0 .8rem}
+/* First month rent: Full / Pro-rata toggle + calculation card */
+.pr-toggle .type-btn{display:flex;flex-direction:column;align-items:center;gap:.15rem;line-height:1.2}
+.pr-toggle .tb-sub{font-size:.7rem;font-weight:500;opacity:.8}
+.pr-card{background:var(--sur2);border:1px solid var(--bdr2);border-radius:var(--r2);padding:.75rem .85rem;margin:-.4rem 0 .9rem}
+.pr-row{display:flex;justify-content:space-between;gap:.5rem;font-size:.78rem;color:var(--tx3);padding:.18rem 0}
+.pr-row b{color:var(--tx);font-weight:600;text-align:right}
+.pr-amt{display:flex;align-items:center;justify-content:space-between;gap:.6rem;border-top:1px dashed var(--bdr2);margin-top:.45rem;padding-top:.6rem}
+.pr-amt label{font-size:.8rem;font-weight:700;color:var(--tx)}
+.pr-amt input{width:8rem;background:var(--bg3);border:1.5px solid var(--bdr2);border-radius:var(--r2);padding:.55rem .75rem;color:var(--ac2);font-family:inherit;font-weight:700;font-size:1.05rem;text-align:right;outline:none;appearance:none;-webkit-appearance:none}
+.pr-amt input:focus{border-color:var(--ac)}
+.pr-foot{font-size:.7rem;color:var(--tx3);margin-top:.45rem}
+.pr-warn{font-size:.75rem;color:var(--am)}
 .fin-card{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:.8rem .9rem;margin-bottom:.55rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:.6rem}
 .fin-card:active{background:var(--sur2)}
 .fin-name{font-weight:700;font-size:.95rem}
@@ -1480,13 +1492,21 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       <input type="text" id="house-name" placeholder="e.g. 1*1 Ground Floor" autocomplete="off" maxlength="80"/></div>
     <div class="field"><label>Tenant Name</label><input type="text" id="house-tenant" placeholder="e.g. Suresh" autocomplete="off" maxlength="80"/></div>
     <div class="field"><label>Tenant Phone <span style="color:var(--tx3);font-weight:400;text-transform:none">(optional)</span></label><input type="tel" id="house-phone" placeholder="e.g. 98765 43210" autocomplete="off" maxlength="20" inputmode="tel"/></div>
-    <div class="field" id="house-occ-f"><label>Occupied Date</label><input type="date" id="house-occ"/></div>
     <div class="field" id="house-rent-f"><label>Rent Amount (₹)</label><input type="number" id="house-rent" min="1" step="1" inputmode="decimal" placeholder="7000" oninput="houseRentChanged()"/></div>
     <div class="field" id="house-rentfrom-f" style="display:none"><label>New Rent From (Month)</label><input type="month" id="house-rent-from" oninput="houseRentChanged()"/></div>
     <div class="fin-hint" id="house-rentfrom-hint" style="display:none"></div>
     <div class="field" id="house-rentnote-f" style="display:none"><label>Rent Change Remarks <span style="color:var(--tx3);font-weight:400;text-transform:none">(optional)</span></label><input type="text" id="house-rent-note" placeholder="e.g. Yearly increase" autocomplete="off" maxlength="120"/></div>
+    <div class="field" id="house-occ-f"><label>Occupied Date</label><input type="date" id="house-occ" oninput="housePrHint(true)"/></div>
     <div class="field" id="house-due-f"><label>First Due Date <span style="color:var(--tx3);font-weight:400;text-transform:none">(rent counted from this month)</span></label><input type="date" id="house-due" oninput="houseDueHint()"/></div>
     <div class="fin-hint" id="house-due-hint"></div>
+    <div id="house-pr-f">
+      <div class="field" style="margin-bottom:.4rem"><label>First Month Rent</label></div>
+      <div class="type-toggle pr-toggle">
+        <button type="button" class="type-btn income" id="hp-full" onclick="setHousePr(false)">📅 Full Month<span class="tb-sub" id="hp-full-sub"></span></button>
+        <button type="button" class="type-btn income" id="hp-pro" onclick="setHousePr(true)">➗ Pro-rata<span class="tb-sub" id="hp-pro-sub">Occupied → due date</span></button>
+      </div>
+      <div class="pr-card" id="hp-card"></div>
+    </div>
     <div class="field" id="house-dep-f"><label>Deposit Amount (₹) <span style="color:var(--tx3);font-weight:400;text-transform:none">(optional)</span></label><input type="number" id="house-deposit" min="0" step="1" inputmode="decimal" placeholder="e.g. 30000" oninput="houseDepHint()"/></div>
     <div id="house-depnow-f">
       <div class="type-toggle">
@@ -3997,6 +4017,9 @@ const payKind = x => x.kind || "rent";
 const WATER_RATE = 0.15;   // ₹ per litre (15 paise)
 const fmtL = n => (+n || 0).toLocaleString("en-IN") + " L";
 const paySnap = x => +(x.expected ?? x.rent) || 0;
+// Rent owed for month ym: the first due month can be pro-rata (firstRent —
+// occupied date → first due date), every other month the full rentAt
+const rentOfMonth = (h, ym) => +h.firstRent > 0 && ym === h.start ? +h.firstRent : rentAt(h, ym);
 // Rent of month ym: a change applies from its month on (rentHistory)
 function rentAt(h, ym) {
   const hist = (h.rentHistory || []).slice().sort((a, b) => a.from.localeCompare(b.from));
@@ -4039,7 +4062,7 @@ function rentMonths(h, kind = RT.sub) {
   const rows = [], today = todayISO();
   for (let ym = start; ym <= end; ym = ymAdd(ym, 1)) {
     const mp   = pays.filter(x => x.month === ym).sort((a, b) => String(a.paidOn).localeCompare(String(b.paidOn)));
-    const rent = mp.length && paySnap(mp[0]) ? paySnap(mp[0]) : kind === "rent" ? rentAt(h, ym) : RENT_SUB[kind].amt(h);
+    const rent = mp.length && paySnap(mp[0]) ? paySnap(mp[0]) : kind === "rent" ? rentOfMonth(h, ym) : RENT_SUB[kind].amt(h);
     if (!rent) continue;   // charge removed — only months already paid into stay listed
     const paid = mp.reduce((t, x) => t + x.amount, 0), adj = mp.reduce((t, x) => t + (+x.adjust || 0), 0);
     const due  = rentDueDate(h, ym);
@@ -4265,7 +4288,11 @@ function renderRentList() {
     const charge = RT.sub === "water"
       // selected month only: no reading yet → ₹0 (month-wise charge not created)
       ? (cur ? `${fmtINR(cur.rent)}<span class="sm">${fmtL(cur.bill.usage)}</span>` : `${fmtINR(0)}<span class="sm">No reading</span>`)
-      : `${fmtINR(rentAt(h, now))}<span class="sm">Due ${ordinal(h.dueDay || 1)}</span>`;
+      // this month's rent (the first month can be pro-rata); not started yet → the first month's
+      : (() => {
+          const ym = h.start && h.start > now ? h.start : now, pro = +h.firstRent > 0 && ym === h.start;
+          return `${fmtINR(cur ? cur.rent : rentOfMonth(h, ym))}<span class="sm">${pro ? `Pro-rata · ` : ""}Due ${ordinal(h.dueDay || 1)}</span>`;
+        })();
     return `
         <tr data-id="${esc(h.id)}">
           <td>${esc(h.name)}${h.tenant ? `<span class="sm">${esc(h.tenant)}</span>` : ""}</td>
@@ -4337,6 +4364,7 @@ function renderRentHouse() {
           .map(x => `${fmtINR(x.rent)} from ${ymLabel(x.from)}${x.note ? ` — 📝 ${esc(x.note)}` : ""}
             <button class="fin-icon-btn" style="padding:.1rem .35rem;margin-left:.3rem" onclick="editRentNote('${esc(x.from)}')">✏️</button>`).join("<br>")}</div>` +
         (h.occupied ? row("Occupied On", fmtDate(h.occupied)) : "") +
+        (+h.firstRent > 0 ? row("First Month Rent", `${fmtINR(h.firstRent)} <span style="font-size:.7rem;color:var(--tx3)">(${ymLabel(h.start)}, pro-rata)</span>`) : "") +
         row("Due Date", ordinal(h.dueDay || 1) + " every month")}
     ${RT.sub === "rent" && +h.deposit ? (() => {
       const d = depositInfo(h);
@@ -4404,6 +4432,9 @@ function openHouseForm(h, seed) {
   g("house-note").value    = h ? h.note || "" : "";
   g("house-occ").value     = h ? h.occupied || "" : todayISO();
   g("house-occ-f").style.display   = water ? "none" : "";
+  RT.housePr = !!(h && +h.firstRent > 0);
+  housePrHint(true);
+  if (RT.housePr && g("house-pr-amt")) g("house-pr-amt").value = h.firstRent;   // keep the saved amount
   g("house-rent-f").style.display  = water ? "none" : "";
   g("house-dep-f").style.display   = water ? "none" : "";
   g("house-form-title").textContent = h ? "Edit House" : "Add House";
@@ -4468,6 +4499,49 @@ function houseDueHint() {
   hint.textContent = `Due on the ${ordinal(+v.slice(8, 10))} of every month, from ${ymLabel(v.slice(0, 7))}.` +
     (back > 1 ? ` ${back} earlier months will be listed as rent due — for an old tenant pick this month instead.` : "");
   if (back > 1) hint.style.color = "var(--am)";
+  housePrHint(true);
+}
+
+// Pro-rata first month: rent × days (occupied → first due date) ÷ days in
+// the occupied month, e.g. 25 Nov → 15 Dec = 20 days × 7000 / 30 = 4667.
+// Shown only when the occupied date is before the first due date.
+function housePrCalc() {
+  const occ = g("house-occ").value, due = g("house-due").value, rent = parseFloat(g("house-rent").value) || 0;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(occ) || !/^\d{4}-\d{2}-\d{2}$/.test(due) || occ >= due) return null;
+  const days = Math.round((new Date(due) - new Date(occ)) / 864e5);
+  const base = new Date(+occ.slice(0, 4), +occ.slice(5, 7), 0).getDate();
+  return { days, base, rent, amount: Math.round(rent * days / base) };
+}
+function setHousePr(on) {
+  RT.housePr = on;
+  housePrHint(true);
+}
+function housePrHint(recalc) {
+  if (!g("house-pr-f")) return;
+  const water = RT.sub === "water", c = water ? null : housePrCalc(), on = !!RT.housePr;
+  const rent = parseFloat(g("house-rent").value) || 0, due = g("house-due").value;
+  g("house-pr-f").style.display = water ? "none" : "";
+  g("hp-full").classList.toggle("active", !on);
+  g("hp-pro").classList.toggle("active", on);
+  g("hp-full-sub").textContent = rent > 0 ? fmtINR(rent) : "Monthly rent";
+  g("hp-pro-sub").textContent = c ? `${c.days} day${c.days === 1 ? "" : "s"}` : "Occupied → due date";
+  const card = g("hp-card");
+  card.style.display = on ? "" : "none";
+  if (!on) return;
+  if (!c) {
+    card.innerHTML = `<div class="pr-warn">⚠️ Occupied date must be before the first due date to calculate.</div>`;
+    return;
+  }
+  const old = g("house-pr-amt") ? g("house-pr-amt").value : "";
+  const amt = recalc || !old ? (rent > 0 ? c.amount : "") : old;
+  const occ = g("house-occ").value;
+  card.innerHTML = `
+    <div class="pr-row"><span>Period</span><b>${fmtDate(occ)} → ${fmtDate(due)}</b></div>
+    <div class="pr-row"><span>Days</span><b>${c.days} of ${c.base}</b></div>
+    <div class="pr-row"><span>Per day</span><b>${rent > 0 ? `${fmtINR(rent)} ÷ ${c.base} = ₹${(rent / c.base).toFixed(2)}` : "Enter rent amount"}</b></div>
+    <div class="pr-amt"><label>${ymLabel(due.slice(0, 7))} Rent (₹)</label>
+      <input type="number" id="house-pr-amt" min="1" step="1" inputmode="decimal" value="${amt}"/></div>
+    <div class="pr-foot">Full rent ${rent > 0 ? fmtINR(rent) : ""} from ${ymLabel(ymAdd(due.slice(0, 7), 1))} on. Amount can be edited.</div>`;
 }
 
 // New house deposit: Full (all given, on the occupied date) or Partial
@@ -4517,6 +4591,7 @@ function houseDepHint() {
 
 // Editing the rent: ask from which month the new amount applies
 function houseRentChanged() {
+  housePrHint(true);
   const show = RT.editRent !== null && !!g("house-id").value && (parseFloat(g("house-rent").value) || 0) !== RT.editRent;
   g("house-rentfrom-f").style.display = show ? "" : "none";
   g("house-rentfrom-hint").style.display = show ? "" : "none";
@@ -4566,11 +4641,14 @@ async function saveHouse() {
     dueDay:  water ? cur.dueDay || 1 : +g("house-due").value.slice(8, 10) || 0,
     start:   water ? cur.start || ymNow() : g("house-due").value.slice(0, 7),
     note:    g("house-note").value.trim(),
+    firstRent: water ? +cur.firstRent || 0 : RT.housePr ? Math.round(parseFloat((g("house-pr-amt") || {}).value) || 0) : 0,
     active:  cur.active || "Yes"
   };
   if (!params.name) { toast("Enter house no.", "error"); return; }
   if (!water && params.rent <= 0) { toast("Enter rent amount", "error"); return; }
   if (!water && !params.occupied) { toast("Select occupied date", "error"); return; }
+  if (!water && RT.housePr && !housePrCalc()) { toast("Occupied date must be before first due date", "error"); return; }
+  if (!water && RT.housePr && params.firstRent <= 0) { toast("Enter first month rent", "error"); return; }
   if (params.deposit < 0) { toast("Deposit can't be negative", "error"); return; }
   if (!id && !water) {
     if (RT.houseDep === "part") {
