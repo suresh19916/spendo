@@ -2850,7 +2850,7 @@ function saveWaterBill(p) {
   const rate = rentNum(p.rate) || 0.15, usage = present - prev;
   if (!/^\d{4}-\d{2}$/.test(month)) return { success: false, error: "Select month." };
   if (usage < 0) return { success: false, error: "Present reading is less than previous." };
-  const b = { month: month, prev: prev, present: present, usage: usage, rate: rate, amount: Math.round(usage * rate) };
+  const b = { month: month, prev: prev, present: present, usage: usage, rate: rate, amount: Math.floor(Math.round(usage * rate * 100) / 100) };
   const id = String(p.id || "");
   return withRent(p, function(m) {
     let houseId = String(p.houseId || "");

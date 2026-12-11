@@ -4766,7 +4766,7 @@ function waterFormPrev() {
 function waterCalc() {
   const pres = parseFloat(g("wb-present").value), prev = parseFloat(g("wb-prev").value);
   if (isNaN(pres) || isNaN(prev)) { g("wb-usage").textContent = "—"; g("wb-usage").style.color = ""; g("wb-amount").textContent = "—"; return null; }
-  const usage = pres - prev, amount = Math.round(usage * WATER_RATE);
+  const usage = pres - prev, amount = Math.floor(Math.round(usage * WATER_RATE * 100) / 100);
   g("wb-usage").textContent  = usage < 0 ? "Present < Previous" : fmtL(usage);
   g("wb-usage").style.color  = usage < 0 ? "var(--rd)" : "";
   g("wb-amount").textContent = usage < 0 ? "—" : fmtINR(amount);
