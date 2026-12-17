@@ -5119,8 +5119,8 @@ function setRentPayKind(kind, keep) {
   rentPayHint();
 }
 
-// Adjust is offered only on a water partial payment that leaves a balance
-const rentCanAdjust = (a, c) => RT.sub === "water" && !RT.payKind && RT.kind === "part" && a > 0 && a < c.max;
+// Adjust is offered only on a rent / water partial payment that leaves a balance
+const rentCanAdjust = (a, c) => (RT.sub === "water" || RT.sub === "rent") && !RT.payKind && RT.kind === "part" && a > 0 && a < c.max;
 function rentPayHint() {
   const c = rentPayCtx();
   if (!c) return;
@@ -5135,14 +5135,14 @@ function rentPayHint() {
       + (a < c.max ? ` · Due after this: ${fmtINR(c.max - a)}` : "");
     return;
   }
-  // Water partial: "Adjust" writes off the rest of the bill (not counted as received)
+  // Rent / water partial: "Adjust" writes off the rest of the month (not counted as received)
   const canAdj = rentCanAdjust(a, c);
   g("rp-adj-f").style.display = canAdj ? "flex" : "none";
   if (canAdj) g("rp-adj-l").textContent = `Adjust balance ${fmtINR(c.max - a)} (not received)`;
   if (RT.kind === "full") hint.textContent = `Marks ${c.r.label} as fully received.`;
   else if (!a) hint.textContent = `Enter any amount up to ${fmtINR(c.max)}.`;
   else if (a > c.max) { hint.textContent = `More than the balance ${fmtINR(c.max)}.`; hint.style.color = "var(--rd)"; }
-  else if (canAdj && g("rp-adj").checked) hint.textContent = `Bill settled — ${fmtINR(c.max - a)} adjusted, only ${fmtINR(a)} counted as received.`;
+  else if (canAdj && g("rp-adj").checked) hint.textContent = `${RT.sub === "water" ? "Bill" : "Month"} settled — ${fmtINR(c.max - a)} adjusted, only ${fmtINR(a)} counted as received.`;
   else hint.textContent = a === c.max ? "This clears the month." : `Balance after this: ${fmtINR(c.max - a)}`;
 }
 

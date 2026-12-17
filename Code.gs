@@ -2776,8 +2776,8 @@ function saveRentPayment(p) {
       : (others.length && others[0].expected ? others[0].expected : x.expected || rentOfMonth(h, x.month));
     const left = owed - others.reduce(function(t, y) { return t + y.amount + (y.adjust || 0); }, 0);
     if (x.amount > left + 0.001) return { success: false, error: "Amount is more than the balance ₹" + Math.max(0, left) + "." };
-    // Water partial + "Adjust": the rest of the bill is written off (not received)
-    x.adjust = x.kind === "water" && String(p.adjust) === "1" ? Math.max(0, Math.round((left - x.amount) * 100) / 100) : 0;
+    // Rent / water partial + "Adjust": the rest of the month is written off (not received)
+    x.adjust = (x.kind === "water" || x.kind === "rent") && String(p.adjust) === "1" ? Math.max(0, Math.round((left - x.amount) * 100) / 100) : 0;
     if (!x.expected) x.expected = owed;
     // deposit paid before rent is counted → kept in the first rent month's row
     if (x.kind === "deposit" && h.start && x.month < h.start) x.month = h.start;
@@ -3042,7 +3042,7 @@ function writeRentYearSheets(ss, m) {
             .map(function(x) { return "Rent " + x.rent + ": " + x.note; }))
           .concat(dep.map(function(x) { return "Deposit " + x.amount + " received"; }))
           .concat(pays.map(function(x) { return x.kind === "deposit" ? "" : x.remarks; }))
-          .concat(pays.map(function(x) { return x.adjust ? "Water " + x.adjust + " adjusted" : ""; }));
+          .concat(pays.map(function(x) { return x.adjust ? (x.kind === "water" ? "Water " : "Rent ") + x.adjust + " adjusted" : ""; }));
         const row = [rentYmLabel(ym), r ? r.rent : "", r ? r.paid : "", w ? w.bill.amount : "", w ? w.paid : "",
           pending, uniq(pays.map(function(x) { return x.mode; })).join(", "), uniq(remarks).join("; ")];
         [1, 2, 3, 4, 5].forEach(function(c, i) { t[i] += rentNum(row[c]); });
