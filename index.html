@@ -29,9 +29,10 @@
   --tx:#f3f8f5;--tx2:#d0ddd5;--tx3:#b3c5ba;
   --ac:#7be0b0;--ac2:#a5efcb;--acbg:rgba(123,224,176,.15);
   --gr:#7be0b0;--grbg:rgba(123,224,176,.15);
-  --acgrad:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.17));
+  --btn:rgba(52,158,114,.24);--btn-hi:rgba(52,158,114,.62);--btn-press:rgba(38,128,91,.85);   /* same green: idle, main/selected, pressed */
+  --acgrad:var(--btn-hi);
   /* iOS-style liquid glass: light catches the top-left and bottom-right rim */
-  --lens:inset 1.2px 1.2px .6px rgba(255,255,255,.62),inset -1px -1px .6px rgba(255,255,255,.34),inset 0 0 14px rgba(255,255,255,.10);--onac:#fff;
+  --lens:inset 1px 1px .6px rgba(165,239,203,.55),inset -1px -1px .6px rgba(165,239,203,.28);--onac:#fff;
   --gold:#f0c45a;
   --rd:#ffa3a3;--rdbg:rgba(255,120,120,.16);
   --am:#ffcf7a;--ambg:rgba(255,190,80,.15);
@@ -173,20 +174,18 @@ img{-webkit-user-drag:none}
 /* Fixed colour field the glass sits on (full-bleed on wide screens) */
 #app::before,#report-screen::before,#master-data-screen::before,#home-screen::before,#login-screen::before{
   content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
+  /* one hue only: lighter and darker shades of the app green */
   background:
-    radial-gradient(circle at calc(50% + 150px) 13%,#8a743f 0,#6c6136 62px,rgba(108,97,54,0) 104px),
+    radial-gradient(circle at calc(50% + 150px) 13%,#22694e 0,#1f5f47 62px,rgba(31,95,71,0) 120px),
     radial-gradient(circle at calc(50% - 165px) 42%,#2b7d5d 0,#22694e 88px,rgba(34,105,78,0) 140px),
-    radial-gradient(circle at calc(50% + 160px) 80%,#2c7469 0,#24625a 82px,rgba(36,98,90,0) 130px),
-    radial-gradient(60vmax 44vmax at 105% 8%,rgba(158,150,98,.6),transparent 70%),
-    radial-gradient(64vmax 50vmax at -15% 40%,rgba(52,122,94,.75),transparent 70%),
-    radial-gradient(60vmax 44vmax at 110% 88%,rgba(70,136,118,.6),transparent 70%),
+    radial-gradient(circle at calc(50% + 160px) 80%,#26735a 0,#21654c 82px,rgba(33,101,76,0) 130px),
     #17342a;
 }
 
 /* ─── Top Bar — two-row layout (v2.5) ─── */
 .topbar{
   padding-top:var(--st);
-  background:linear-gradient(120deg,rgba(16,44,34,.72),rgba(30,70,55,.58));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  background:linear-gradient(120deg,rgba(19,54,41,.95),rgba(27,72,55,.92));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
   border-bottom:1px solid var(--edge);
   position:sticky;top:0;z-index:100;
   display:flex;flex-direction:column;
@@ -915,15 +914,15 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   border:1px solid transparent;border-radius:999px;
   box-shadow:var(--lens),0 6px 18px rgba(0,0,0,.2);
 }
-.btn-ghost,.pill,.date-pill,.report-btn,.back-btn,.fin-icon-btn,.eye-toggle-btn,.tx-act,.rm-btn,.type-btn{background:rgba(255,255,255,.1)}
+.btn-ghost,.pill,.date-pill,.report-btn,.back-btn,.fin-icon-btn,.eye-toggle-btn,.tx-act,.rm-btn,.type-btn,.hm-logout{background:var(--btn)}
 .btn-ghost,.report-btn,.back-btn,.fin-icon-btn,.eye-toggle-btn,.rm-btn,.tx-act{color:var(--tx)}
 .tx-act,.rm-btn{box-shadow:var(--lens)}
 .type-btn{border-radius:24px}
 .btn,.hm-go,.fab,.eye-toggle-btn,.hm-logout{
-  -webkit-backdrop-filter:blur(20px) saturate(180%) brightness(1.08);backdrop-filter:blur(20px) saturate(180%) brightness(1.08);
+  -webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);
 }
 .btn-primary,.hm-go,.fab{text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.fab{background:linear-gradient(180deg,rgba(120,165,146,.55),rgba(62,104,86,.5))}   /* floats over text */
+.fab{background:rgba(42,134,96,.82)}   /* floats over text */
 .eye-toggle-btn{width:42px;height:42px;padding:0}
 .eye-toggle-btn.hidden-mode{background:rgba(123,224,176,.28);color:var(--ac2)}
 /* Tabs size to their label so none is cut off */
@@ -959,8 +958,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 /* ─── Glass hover (mouse) and press (touch) ───
    The light is an inset shadow, so it fades smoothly over any background. */
 :root{
-  --glow-in:inset 0 0 0 99px rgba(255,255,255,.10);
-  --rim-hi:inset 1.4px 1.4px .6px rgba(255,255,255,.85),inset -1px -1px .6px rgba(255,255,255,.5);
+  --glow-in:inset 0 0 0 99px rgba(52,158,114,.3);
+  --rim-hi:inset 1.2px 1.2px .6px rgba(165,239,203,.85),inset -1px -1px .6px rgba(165,239,203,.5);
 }
 .btn,.hm-go,.fab,.pill,.date-pill,.report-btn,.back-btn,.fin-icon-btn,.eye-toggle-btn,.hm-logout,.tx-act,.rm-btn,.type-btn,.ib-go,.fin-subtab,
 .motion-on .btn{transition:box-shadow .22s,color .22s,opacity .15s}
@@ -985,11 +984,67 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   .cat-opt:hover{background:rgba(255,255,255,.14)}
   .field input:hover,.field select:hover,.field textarea:hover,.month-pick:hover,.rpt-type-pick:hover{border-color:rgba(255,255,255,.4);box-shadow:inset 0 0 0 99px rgba(255,255,255,.04)}
 }
-@media (hover:none){
-  .fin-subtab:not(.active):active,.btn:active,.hm-go:active,.fab:active,.pill:active,.date-pill:active,.report-btn:active,.back-btn:active,
-  .fin-icon-btn:active,.eye-toggle-btn:active,.hm-logout:active,.tx-act:active,.rm-btn:active,.type-btn:active{box-shadow:var(--glow-in),var(--rim-hi)}
-  .fin-table tbody tr:not(.dash-sep):not(.dash-total):active td{background-color:rgba(255,255,255,.1)}
+/* Pressed: same green, a little deeper (never white) */
+.fin-subtab:not(.active):active,.btn:active,.hm-go:active,.fab:active,.pill:active,.date-pill:active,.report-btn:active,.back-btn:active,
+.fin-icon-btn:active,.eye-toggle-btn:active,.hm-logout:active,.tx-act:active,.tx-act.del:active,.rm-btn:active,.type-btn:active,.ib-go:active{
+  background:var(--btn-press);box-shadow:var(--lens);opacity:1;
 }
+.fin-table tbody tr:not(.dash-sep):not(.dash-total):active td{background-color:var(--btn)}
+
+/* ════ v5.2 — Modern layout: floating bottom bar, ring gauge, big type ════ */
+.module-tabs-row{
+  position:fixed;z-index:95;left:0;right:0;bottom:calc(.8rem + var(--sb));
+  width:calc(100% - 1.6rem);max-width:398px;margin:0 auto;
+}
+.module-tabs-row .module-subtabs{
+  grid-template-columns:repeat(4,1fr);padding:.35rem;border-radius:30px;
+  background:rgba(24,62,48,.72);-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);
+  box-shadow:var(--lens),0 16px 40px rgba(0,0,0,.42);
+}
+.module-subtabs .fin-subtab{
+  display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.5rem .1rem .45rem;border-radius:25px;
+  font-size:.66rem;font-weight:600;letter-spacing:0;color:var(--tx3);
+}
+.module-subtabs .fin-subtab.active{color:#fff}
+.module-subtabs .tab-pill{top:.35rem;bottom:.35rem;border-radius:25px}
+.rent-subtabs .fin-subtab{font-size:clamp(.72rem,3.4vw,.82rem)}
+.fab{left:auto;right:max(1rem,calc(50% - 199px));bottom:calc(5.9rem + var(--sb));padding:.78rem 1.2rem;font-size:.88rem}
+#install-bar{bottom:calc(9.6rem + var(--sb))}
+#app .content{padding-bottom:calc(10rem + var(--sb))}
+.topbar-btns{display:flex;align-items:center;gap:.45rem}
+.topbar-actions{align-items:flex-end}
+.topbar .eye-toggle-btn,.topbar .hm-logout.sm{width:34px;height:34px}
+/* balance card */
+.hero{padding:1.5rem 1.25rem 1.25rem}
+.hero::before{width:320px;height:220px;top:-120px;right:-110px;background:radial-gradient(closest-side,rgba(165,239,203,.34),transparent)}
+.hero::after{display:none}
+.hero-lbl{font-size:.8rem;letter-spacing:0;text-transform:none;font-weight:500}
+.hero-val{font-size:clamp(2.4rem,12vw,3rem);line-height:1.1;letter-spacing:-.045em;margin-bottom:1.1rem}
+.hero-mini{border-radius:18px;padding:.8rem .85rem;border:1px solid rgba(165,239,203,.16)}
+.prev-bal-row{border-radius:18px;padding:.7rem .85rem}
+.mini-lbl{display:flex;align-items:center;gap:.4rem;font-size:.74rem;letter-spacing:0;text-transform:none;margin-bottom:.35rem}
+.mini-val{font-size:1.15rem}
+.flow{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-style:normal;font-weight:800;font-size:.72rem;line-height:1}
+.flow.in{background:rgba(123,224,176,.22);color:#8ff0c2}
+.flow.out{background:rgba(255,120,120,.22);color:#ffb0b0}
+/* budget ring */
+@property --p{syntax:"<number>";inherits:true;initial-value:0}
+.ring-card{display:flex;align-items:center;gap:1.1rem}
+.ring{--c:#7be0b0;position:relative;flex-shrink:0;width:86px;height:86px;display:flex;align-items:center;justify-content:center;transition:--p .9s cubic-bezier(.3,0,.1,1)}
+.ring.red{--c:#ff8f8f}
+.ring::before{content:'';position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.13) 0);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 10px),#000 calc(100% - 9px));mask:radial-gradient(closest-side,transparent calc(100% - 10px),#000 calc(100% - 9px))}
+.ring .budget-pct{font-size:1.15rem;font-weight:800;color:var(--tx)}
+.ring-body{min-width:0}
+.ring-body .budget-lbl{font-size:.95rem;font-weight:700;color:var(--tx)}
+.ring-body .budget-sub{font-size:.76rem;line-height:1.5}
+/* quieter section headings, softer icons */
+.sec{margin-top:1.4rem;margin-bottom:.7rem}
+.sec-title,.fin-title{font-size:1.05rem;letter-spacing:-.02em}
+.filter-row-label{display:none}
+.tx-ico,.cat-ico{border-radius:50%;width:42px;height:42px}
+.tx-card,.cat-card{border-radius:20px}
 </style>
 </head>
 <body>
@@ -1078,9 +1133,16 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
         </div>
       </div>
       <div class="topbar-actions">
+        <div class="topbar-btns">
+      <!-- Eye toggle: hide/show all amounts -->
+      <button class="eye-toggle-btn" id="eye-toggle" onclick="toggleAmounts()" title="Show / Hide amounts">
+        <svg id="eye-icon-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg id="eye-icon-closed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+      </button>
         <button class="hm-logout sm" onclick="logout()" title="Logout" aria-label="Logout">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg>
         </button>
+        </div>
         <div class="timer-pill" id="timer-pill">—</div>
       </div>
     </div>
@@ -1091,16 +1153,11 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     <!-- v3.4 — Saving tab removed; single Expenses Dashboard heading remains -->
     <div class="module-tabs-row">
       <div class="fin-subtabs module-subtabs">
-        <button class="fin-subtab active" id="mt-exp" onclick="switchModule('exp')">📊 Expenses</button>
-        <button class="fin-subtab" id="mt-fin" onclick="switchModule('fin')">💼 Finance</button>
-        <button class="fin-subtab" id="mt-rem" onclick="switchModule('rem')">🔔 Reminders</button>
-        <button class="fin-subtab" id="mt-rent" onclick="switchModule('rent')">🏘 Rentals</button>
+        <button class="fin-subtab active" id="mt-exp" onclick="switchModule('exp')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M16 3.9A9 9 0 0 1 20.1 8H16z"/></svg><span>Expenses</span></button>
+        <button class="fin-subtab" id="mt-fin" onclick="switchModule('fin')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6"/><path d="M17 14h.01"/></svg><span>Finance</span></button>
+        <button class="fin-subtab" id="mt-rem" onclick="switchModule('rem')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg><span>Reminders</span></button>
+        <button class="fin-subtab" id="mt-rent" onclick="switchModule('rent')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg><span>Rentals</span></button>
       </div>
-      <!-- Eye toggle: hide/show all amounts -->
-      <button class="eye-toggle-btn" id="eye-toggle" onclick="toggleAmounts()" title="Show / Hide amounts">
-        <svg id="eye-icon-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-        <svg id="eye-icon-closed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-      </button>
     </div>
 
     <!-- ── SALARY SECTION ── -->
@@ -1113,7 +1170,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
         <div class="cat-dropdown" id="month-pick-dropdown"></div>
       </div>
       <div class="topbar-spacer"></div>
-      <button class="report-btn" id="report-btn" onclick="showReport()" style="display:none">📊 Reports</button>
+      <button class="report-btn" id="report-btn" onclick="showReport()" style="display:none">Reports</button>
     </div>
 
       <!-- Loading Banner (shown while data refreshes) -->
@@ -1128,12 +1185,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       <div class="hero-val syne" id="s-bal">₹—</div>
       <div class="hero-row">
         <div class="hero-mini">
-          <div class="mini-lbl">💰 This Month</div>
+          <div class="mini-lbl"><i class="flow in">↓</i>Income</div>
           <div class="mini-val g syne" id="s-inc">₹—</div>
           <div class="mini-sub" id="s-inc-sub"></div>
         </div>
         <div class="hero-mini">
-          <div class="mini-lbl">💸 Amount Spent</div>
+          <div class="mini-lbl"><i class="flow out">↑</i>Spent</div>
           <div class="mini-val r syne" id="s-exp">₹—</div>
         </div>
       </div>
@@ -1149,13 +1206,13 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     </div>
 
     <!-- Budget -->
-    <div class="budget-card">
-      <div class="budget-top">
-        <span class="budget-lbl">Budget Used This Month</span>
-        <span class="budget-pct syne" id="s-pct">0%</span>
+    <div class="budget-card ring-card">
+      <div class="ring" id="s-ring"><span class="budget-pct syne" id="s-pct">0%</span></div>
+      <div class="ring-body">
+        <div class="budget-lbl">Budget Used This Month</div>
+        <div class="budget-sub" id="s-sub">Fetching data…</div>
       </div>
-      <div class="budget-bar"><div class="budget-fill" id="s-fill"></div></div>
-      <div class="budget-sub" id="s-sub">Fetching data…</div>
+      <div class="budget-bar" hidden><div class="budget-fill" id="s-fill"></div></div>
     </div>
 
     <!-- Top Categories -->
@@ -1172,8 +1229,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     <div class="tx-filter-section">
       <div class="filter-row-label">Date Range</div>
       <div class="date-pills">
-        <button class="date-pill active" data-df="today"  onclick="setDateFilter('today')">📅 Today</button>
-        <button class="date-pill"        data-df="month"  onclick="setDateFilter('month')">🗓 This Month</button>
+        <button class="date-pill active" data-df="today"  onclick="setDateFilter('today')">Today</button>
+        <button class="date-pill"        data-df="month"  onclick="setDateFilter('month')">This Month</button>
       </div>
       <div class="filter-row-label" style="margin-top:.25rem">Type</div>
       <div class="pills">
@@ -1188,8 +1245,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     <!-- ── FINANCE SECTION (v4.0) ── -->
     <div id="finance-section" style="display:none">
       <div class="fin-subtabs">
-        <button class="fin-subtab active" id="fst-loan" onclick="switchFinSub('loan')">🤝 Hand Loan</button>
-        <button class="fin-subtab" id="fst-chit" onclick="switchFinSub('chit')">🪙 Chit Funds</button>
+        <button class="fin-subtab active" id="fst-loan" onclick="switchFinSub('loan')">Hand Loan</button>
+        <button class="fin-subtab" id="fst-chit" onclick="switchFinSub('chit')">Chit Funds</button>
       </div>
 
       <!-- Hand Loan -->
@@ -1232,10 +1289,10 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     <!-- ── HOUSE RENT SECTION (v4.11) ── -->
     <div id="rent-section" style="display:none">
       <div class="fin-subtabs rent-subtabs">
-        <button class="fin-subtab active" id="rst-dash" onclick="switchRentSub('dash')">📊 Dashboard</button>
-        <button class="fin-subtab" id="rst-rent" onclick="switchRentSub('rent')">🏠 House Rent</button>
-        <button class="fin-subtab" id="rst-water" onclick="switchRentSub('water')">💧 Water</button>
-        <button class="fin-subtab" id="rst-report" onclick="switchRentSub('report')">📋 Report</button>
+        <button class="fin-subtab active" id="rst-dash" onclick="switchRentSub('dash')">Dashboard</button>
+        <button class="fin-subtab" id="rst-rent" onclick="switchRentSub('rent')">House Rent</button>
+        <button class="fin-subtab" id="rst-water" onclick="switchRentSub('water')">Water</button>
+        <button class="fin-subtab" id="rst-report" onclick="switchRentSub('report')">Report</button>
       </div>
       <div class="fin-head-row" style="justify-content:center;gap:.8rem;margin-bottom:.7rem">
         <button class="fin-icon-btn" onclick="rentDashMove(-1)">‹</button>
@@ -2990,6 +3047,7 @@ function changeMonth() {
   ["s-inc","s-exp","s-bal","s-prev-bal"].forEach(id => { g(id).textContent = "₹—"; });
   g("s-pct").textContent   = "0%";
   g("s-fill").style.width  = "0%";
+  g("s-ring").style.setProperty("--p", 0);
   g("s-sub").textContent   = "Fetching data…";
   g("cats-list").innerHTML = '<div class="empty"><div class="empty-ico">📊</div>Loading…</div>';
   g("tx-list").innerHTML   = '<div class="empty"><div class="empty-ico">🧾</div>Loading…</div>';
@@ -3063,6 +3121,8 @@ function renderSummary(d) {
   const fillEl = g("s-fill");
   fillEl.style.width = Math.min(pctSafe, 100) + "%";
   fillEl.className   = "budget-fill" + (pctSafe >= 90 ? " red" : "");
+  g("s-ring").style.setProperty("--p", Math.min(pctSafe, 100));
+  g("s-ring").classList.toggle("red", pctSafe >= 90);
 
   g("s-sub").textContent = inc > 0
     ? `Spent ${fmtINR(exp)} of ${fmtINR(inc)} income · This month: ${curBal >= 0 ? "+" : ""}${fmtINR(curBal)}`
