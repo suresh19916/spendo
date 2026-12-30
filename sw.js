@@ -1,10 +1,12 @@
 // Spendo service worker — caches the app shell so the installed app
 // opens instantly and works offline. Apps Script API calls are never cached.
-const CACHE = "spendo-v39";
+const CACHE = "spendo-v46";
 const SHELL = [
   "./",
   "index.html",
   "manifest.json",
+  "motion.min.js",
+  "motion-ui.js",
   "logo.png",
   "logo-sm.png",
   "home-hero.jpg",
