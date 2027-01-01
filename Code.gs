@@ -18,6 +18,8 @@ const SHEET_SAVING = "Saving";
 const SHEET_FINANCE = "Finance";   // v4.0 — Finance tab (single storage sheet)
 const SHEET_CHIT    = "ChitFunds"; // v4.1 — Finance → Chit Funds
 const SHEET_NOTIFY  = "Notifications"; // v4.7 — custom reminders
+const SHEET_AUTO    = "AutoExpenses";  // v5.3 — expenses added automatically every month
+const SHEET_PUSH    = "PushDevices";   // v5.4 — phones that get app notifications
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 // ─────────────────────────────────────────────────────────────
@@ -103,6 +105,15 @@ function handleRequest(e) {
       case "saveNotification":    return respond(saveNotification(p));
       case "deleteNotification":  return respond(deleteNotification(p));
       case "addDefaultNotifications": return respond(addDefaultNotifications(p));   // v4.8
+      // v5.4 — app notifications
+      case "getPushKey":          return respond(getPushKey());
+      case "savePushDevice":      return respond(savePushDevice(p));
+      case "deletePushDevice":    return respond(deletePushDevice(p));
+      case "testPush":            return respond(testPush(p));
+      // v5.3 — monthly auto expenses
+      case "getAutoExpenses":     return respond(getAutoExpenses(p));
+      case "saveAutoExpense":     return respond(saveAutoExpense(p));
+      case "deleteAutoExpense":   return respond(deleteAutoExpense(p));
       // v4.12 — Rentals (House Rent + Water Charges)
       case "getRent":           return respond(getRent(p));
       case "saveHouse":         return respond(saveHouse(p));
@@ -3244,19 +3255,22 @@ function remTitle(ss, n, d, today) {
   return n.title + " " + inr(amt);
 }
 
-// What the calendar should contain from today on
-function remDesiredEvents(ss) {
-  const today = remToday(), end = remAddDays(today, REM_DAYS), nEnd = remAddDays(today, NOTIFY_DAYS);
+// What the calendar should contain from today on. For app notifications
+// (pushDay = the day to start from) it covers every user, not only REMINDER_USER.
+function remDesiredEvents(ss, pushDay) {
+  const today = pushDay || remToday(), end = remAddDays(today, REM_DAYS), nEnd = remAddDays(today, NOTIFY_DAYS);
   const inWin = function(d) { return d >= today && d <= end; };
   const out = [];
+  let user = "";   // whose reminder is being expanded
   const ev = function(key, title, iso, h, m, popups, desc) {
     out.push({ key: key, title: title, start: remAt(iso, h, m), end: remAt(iso, h, m + 15),
-               desc: desc || "", popups: popups });
+               desc: desc || "", popups: popups, user: user });
   };
   let persons = null, chits = null;   // parsed only when a loan / chit reminder needs them
 
   parseNotifications(ss).forEach(function(n) {
-    if (n.active !== "Yes" || !remUserOk(n.userName)) return;
+    if (n.active !== "Yes" || (!pushDay && !remUserOk(n.userName))) return;
+    user = n.userName;
     const t = n.time.split(":").map(Number), key = "cn|" + n.id + "|";
     const mine = function(x) { return !n.userName || x.userName === n.userName; };
     // Popups: at the time + "Notify Before" (default 1 hour), plus a day before for dues
@@ -3684,6 +3698,564 @@ function addDefaultNotifications(p) {
     });
     return { success: true };
   });
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Auto expenses  (v5.3) — e.g. a loan EMI, added every month by itself
+//
+//  "AutoExpenses" sheet, one row per rule:
+//    ID | UserName | Category | Amount | Description | Start Date | Until Month
+//    | Last Added Month | CreatedAt
+//  Expenses are always added on the 1st: Start Date is the 1st of the first
+//  month (any other day is moved to the 1st); Until Month yyyy-MM is
+//  included. Each due month gets a normal expense in its month sheet. "Last
+//  Added Month" moves forward with every entry, so an entry the user deletes
+//  is not added again.
+//  Runs daily (autoExpensesDaily, trigger installed by the first save) and
+//  whenever the app opens.
+// ─────────────────────────────────────────────────────────────
+
+const AUTO_HEAD   = ["ID", "UserName", "Category", "Amount", "Description", "Start Date", "Until Month", "Last Added Month", "CreatedAt"];
+const AUTO_RUN_MS = 40 * 1000;   // stop adding after this long; the next run continues
+
+function parseAutoExpenses(ss) {
+  const sheet = ss.getSheetByName(SHEET_AUTO);
+  const data  = sheet ? sheet.getDataRange().getValues() : [];
+  return data.slice(1).filter(function(r) { return r[0]; }).map(function(r) {
+    return {
+      id: String(r[0]), userName: String(r[1] || "").trim(), category: String(r[2] || "Other"),
+      amount: parseFloat(r[3]) || 0, description: String(r[4] || ""), start: finDate(r[5]).slice(0, 7) + "-01",
+      until: finMonthKey(r[6]), lastMonth: finMonthKey(r[7]), createdAt: String(r[8] || "")
+    };
+  });
+}
+
+function writeAutoExpenses(ss, list) {
+  let sheet = ss.getSheetByName(SHEET_AUTO);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_AUTO);
+    sheet.appendRow(AUTO_HEAD);
+    sheet.getRange(1, 1, 1, AUTO_HEAD.length).setFontWeight("bold");
+    sheet.setFrozenRows(1);
+  }
+  const last = sheet.getLastRow();
+  if (last > 1) sheet.getRange(2, 1, last - 1, AUTO_HEAD.length).clearContent();
+  if (!list.length) return;
+  const rows = list.map(function(a) {
+    return [a.id, a.userName, a.category, String(a.amount), a.description, a.start, a.until, a.lastMonth, a.createdAt];
+  });
+  const range = sheet.getRange(2, 1, rows.length, AUTO_HEAD.length);
+  range.setNumberFormat("@");   // keep IDs, dates and months as typed text
+  range.setValues(rows);
+  alignRows(sheet, 2, rows);
+}
+
+// Dates (yyyy-MM-dd) of rule a that are due by `today` and not added yet
+function autoDueDates(a, today) {
+  const out = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(a.start) || !/^\d{4}-\d{2}$/.test(a.until)) return out;
+  for (let k = 0; ; k++) {
+    const iso = isoOf(finAddMonths(a.start, k)), ym = iso.slice(0, 7);
+    if (iso > today || ym > a.until) return out;
+    if (ym > a.lastMonth) out.push(iso);
+  }
+}
+
+// Same id for the same rule and month, so a run that was cut off after the
+// expense was stored cannot store it twice (see addTransactionLocked)
+function autoTxId(a, ym) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, a.id + "|" + ym).slice(0, 4)
+    .map(function(b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join("");
+}
+
+// Adds everything due. Call with the script lock held. Returns the number
+// added; the rules used are appended to `log` when given.
+function runAutoExpensesLocked(ss, log) {
+  const list = parseAutoExpenses(ss), today = remToday(), began = Date.now();
+  let added = 0;
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i], due = autoDueDates(a, today);
+    for (let j = 0; j < due.length; j++) {
+      if (Date.now() - began > AUTO_RUN_MS) return added;
+      const date = due[j], month = MONTHS[+date.slice(5, 7) - 1];
+      const before = getSummary({ month: month, year: date.slice(0, 4), userName: a.userName }).netBalance;
+      const desc = a.description || "Auto added";
+      const res = addTransactionLocked({
+        txId: autoTxId(a, date.slice(0, 7)), date: date, userName: a.userName, type: "Expense",
+        category: a.category, amount: a.amount, description: desc
+      });
+      a.lastMonth = date.slice(0, 7);
+      writeAutoExpenses(ss, list);
+      if (res.duplicate) continue;
+      added++;
+      if (log) log.push(a);
+      // Part not covered by the balance comes out of Saving, as for an
+      // expense added by hand (saveTransaction in index.html)
+      const overflow = Math.max(0, a.amount - Math.max(0, before));
+      if (overflow > 0) {
+        addSavingTransaction({ bank: "—", amount: overflow, remark: desc + " [SAL_TX:" + res.id + "]", txType: "Expense",
+                               category: a.category, userName: a.userName, date: date });
+      }
+    }
+  }
+  return added;
+}
+
+// Daily trigger
+function autoExpensesDaily() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(60000);
+  const log = [];
+  try { runAutoExpensesLocked(SpreadsheetApp.getActiveSpreadsheet(), log); }
+  finally { lock.releaseLock(); }
+  // This runs at night: pushDue sends the notification in the morning
+  if (log.length) {
+    remProps().setProperty("PUSH_AUTO", JSON.stringify(log.map(function(a) { return [a.userName, a.category, a.amount]; })));
+  }
+}
+
+// false = trigger could not be installed (not authorised); expenses are then
+// added only when the app is opened
+function ensureAutoTrigger() {
+  try {
+    const has = ScriptApp.getProjectTriggers().some(function(t) { return t.getHandlerFunction() === "autoExpensesDaily"; });
+    if (!has) ScriptApp.newTrigger("autoExpensesDaily").timeBased().everyDays(1).atHour(1).create();
+    return true;
+  } catch (e) { return false; }
+}
+
+function autoList(ss, userName) {
+  const user = String(userName || "").trim();
+  return parseAutoExpenses(ss).filter(function(a) { return !user || a.userName === user; });
+}
+
+// The user's rules; adds what is due first
+function getAutoExpenses(p) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), today = remToday();
+  let added = 0;
+  if (parseAutoExpenses(ss).some(function(a) { return autoDueDates(a, today).length; })) {
+    const lock = LockService.getScriptLock();
+    if (lock.tryLock(20000)) {
+      try { added = runAutoExpensesLocked(ss); }
+      finally { lock.releaseLock(); }
+    }
+  }
+  return { success: true, autoExpenses: autoList(ss, p.listUser), added: added };
+}
+
+// Add or update a rule. The app picks the id, so a repeated save of the same
+// form updates the rule instead of creating a second one.
+function saveAutoExpense(p) {
+  const id = String(p.id || "").trim().toLowerCase(), amount = parseFloat(p.amount) || 0;
+  const start = String(p.start || "").trim(), until = String(p.until || "").trim();
+  if (!/^[0-9a-f]{8}$/.test(id)) return { success: false, error: "Invalid id." };
+  if (!p.category || amount <= 0) return { success: false, error: "Enter a category and a valid amount." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return { success: false, error: "Enter a valid start date." };
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(until)) return { success: false, error: "Choose the last month." };
+  if (until < start.slice(0, 7)) return { success: false, error: "Last month is before the start date." };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet(), list = parseAutoExpenses(ss);
+    let a = list.filter(function(x) { return x.id === id; })[0];
+    if (!a) {
+      a = { id: id, userName: String(p.userName || "").trim(), lastMonth: "", createdAt: new Date().toISOString() };
+      list.push(a);
+    }
+    a.category = String(p.category); a.amount = amount; a.description = String(p.description || "").trim();
+    a.start = start.slice(0, 7) + "-01"; a.until = until;
+    writeAutoExpenses(ss, list);
+    const daily = ensureAutoTrigger();
+    const added = runAutoExpensesLocked(ss);
+    return { success: true, id: id, added: added, daily: daily, autoExpenses: autoList(ss, p.listUser) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Stops a rule; expenses it already added stay
+function deleteAutoExpense(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet(), list = parseAutoExpenses(ss);
+    const left = list.filter(function(a) { return a.id !== String(p.id || ""); });
+    if (left.length === list.length) return { success: false, error: "Auto expense not found." };
+    writeAutoExpenses(ss, left);
+    return { success: true, autoExpenses: autoList(ss, p.listUser) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+//  App notifications  (v5.4) — standard Web Push, no outside account needed
+//
+//  "PushDevices" sheet, one row per phone / browser that tapped "Turn on":
+//    Endpoint | P256dh | Auth | UserName | CreatedAt
+//  pushDue() runs every 5 minutes and sends, to the phones of the user:
+//    - reminders (all types, incl. loan / chit dues) at their time and at
+//      their "Notify Before" time
+//    - auto expenses added last night (from 8 AM)
+//    - budget alert when this month's spend passes 90% and 100% of income
+//  Message encryption is RFC 8291 (aes128gcm), sender signature RFC 8292
+//  (VAPID). Apps Script has no P-256 / AES, so both are implemented below.
+//  The signing key is made once and kept in Script Properties (PUSH_KEY);
+//  deleting it means every phone has to turn notifications on again.
+//
+//  Run setupPush() once from the editor to authorise and install.
+// ─────────────────────────────────────────────────────────────
+
+const PUSH_HEAD  = ["Endpoint", "P256dh", "Auth", "UserName", "CreatedAt"];
+const PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//i;
+const PUSH_LATE_MS = 30 * 60 * 1000;   // after a longer pause, older alerts are dropped
+
+function setupPush() {
+  pushKey();
+  const ok = ensurePushTrigger();
+  UrlFetchApp.getRequest("https://fcm.googleapis.com/");   // asks for the "connect to external service" permission
+  Logger.log(ok ? "App notifications ready. Turn them on in the app: Reminders tab." : "Could not install the 5-minute trigger.");
+}
+
+function ensurePushTrigger() {
+  try {
+    const has = ScriptApp.getProjectTriggers().some(function(t) { return t.getHandlerFunction() === "pushDue"; });
+    if (!has) ScriptApp.newTrigger("pushDue").timeBased().everyMinutes(5).create();
+    return true;
+  } catch (e) { return false; }
+}
+
+// ── Devices
+function parsePushDevices(ss) {
+  const sheet = ss.getSheetByName(SHEET_PUSH);
+  return (sheet ? sheet.getDataRange().getValues() : []).slice(1).filter(function(r) { return r[0]; }).map(function(r) {
+    return { endpoint: String(r[0]), p256dh: String(r[1]), auth: String(r[2]), userName: String(r[3] || "").trim(), createdAt: String(r[4] || "") };
+  });
+}
+
+// fn(list) returns the new list; runs under the script lock
+function changePushDevices(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet(), list = fn(parsePushDevices(ss));
+    let sheet = ss.getSheetByName(SHEET_PUSH);
+    if (!sheet) {
+      sheet = ss.insertSheet(SHEET_PUSH);
+      sheet.appendRow(PUSH_HEAD);
+      sheet.setFrozenRows(1);
+    }
+    const last = sheet.getLastRow();
+    if (last > 1) sheet.getRange(2, 1, last - 1, PUSH_HEAD.length).clearContent();
+    if (!list.length) return;
+    const range = sheet.getRange(2, 1, list.length, PUSH_HEAD.length);
+    range.setNumberFormat("@");
+    range.setValues(list.map(function(d) { return [d.endpoint, d.p256dh, d.auth, d.userName, d.createdAt]; }));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getPushKey() { return { success: true, key: pushKey().pub }; }
+
+function savePushDevice(p) {
+  const d = { endpoint: String(p.endpoint || ""), p256dh: String(p.p256dh || ""), auth: String(p.auth || ""),
+              userName: String(p.userName || "").trim(), createdAt: new Date().toISOString() };
+  if (!PUSH_HOSTS.test(d.endpoint)) return { success: false, error: "This browser's notification service is not supported." };
+  if (pushUnb64(d.p256dh).length !== 65 || pushUnb64(d.auth).length !== 16) return { success: false, error: "Invalid notification keys." };
+  if (/^https:\/\/[a-z0-9.-]+$/i.test(p.site || "")) remProps().setProperty("PUSH_SITE", p.site);
+  const same = parsePushDevices(SpreadsheetApp.getActiveSpreadsheet()).some(function(x) {
+    return x.endpoint === d.endpoint && x.p256dh === d.p256dh && x.auth === d.auth && x.userName === d.userName;
+  });
+  if (!same) {
+    changePushDevices(function(list) {
+      return list.filter(function(x) { return x.endpoint !== d.endpoint; }).concat([d]);
+    });
+  }
+  return { success: true, auto: ensurePushTrigger() };
+}
+
+function deletePushDevice(p) {
+  changePushDevices(function(list) { return list.filter(function(x) { return x.endpoint !== p.endpoint; }); });
+  return { success: true };
+}
+
+function testPush(p) {
+  const d = parsePushDevices(SpreadsheetApp.getActiveSpreadsheet()).filter(function(x) { return x.endpoint === p.endpoint; })[0];
+  if (!d) return { success: false, error: "This phone is not registered. Turn notifications on again." };
+  const code = pushSend(d, { title: "Money Book", body: "Notifications are working ✓", tag: "test" }, {});
+  return code >= 200 && code < 300 ? { success: true } : { success: false, error: "Notification service refused it (" + code + ")." };
+}
+
+// ── What to send
+// messages: [{ user ("" = everyone), title, body, tag }]
+function pushMessages(devices, messages) {
+  const gone = {}, jwts = {};
+  messages.forEach(function(m) {
+    devices.forEach(function(d) {
+      if (gone[d.endpoint] || (m.user && d.userName !== m.user)) return;
+      try {
+        const code = pushSend(d, { title: m.title, body: m.body, tag: m.tag }, jwts);
+        if (code === 404 || code === 410) gone[d.endpoint] = true;   // app removed or notifications switched off
+        else if (code >= 300) console.warn("push refused: " + code);
+      } catch (e) { console.warn("push failed: " + e.message); }
+    });
+  });
+  if (Object.keys(gone).length) {
+    changePushDevices(function(list) { return list.filter(function(d) { return !gone[d.endpoint]; }); });
+  }
+}
+
+// Every 5 minutes
+function pushDue() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), props = remProps(), now = Date.now();
+  const last = Math.max(parseInt(props.getProperty("PUSH_LAST"), 10) || now, now - PUSH_LATE_MS);
+  props.setProperty("PUSH_LAST", String(now));   // first, so a failed run never repeats alerts
+  const devices = parsePushDevices(ss);
+  if (!devices.length) return;
+  pushMessages(devices, pushReminders(ss, last, now).concat(pushAutoAdded(props), pushBudget(ss, devices, props)));
+}
+
+// Reminder alerts that fall after `last` and up to `now`
+function pushReminders(ss, last, now) {
+  const tz = Session.getScriptTimeZone(), out = [];
+  // Starting from the day of `last` keeps alerts just before midnight
+  remDesiredEvents(ss, Utilities.formatDate(new Date(last), tz, "yyyy-MM-dd")).forEach(function(e) {
+    e.popups.forEach(function(min) {
+      const at = e.start.getTime() - min * 60000;
+      if (at <= last || at > now) return;
+      const when = (min >= 1440 ? "Tomorrow " : min ? "Today " : "") + Utilities.formatDate(e.start, tz, "h:mm a");
+      out.push({ user: e.user, title: e.title, body: min ? when : e.desc || when, tag: e.key });
+    });
+  });
+  return out;
+}
+
+function pushAutoAdded(props) {
+  const raw = props.getProperty("PUSH_AUTO");
+  if (!raw || parseInt(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "HH"), 10) < 8) return [];
+  props.deleteProperty("PUSH_AUTO");
+  const byUser = {};
+  JSON.parse(raw).forEach(function(a) { (byUser[a[0]] = byUser[a[0]] || []).push(a[1] + " " + inr(a[2])); });
+  return Object.keys(byUser).map(function(u) {
+    const l = byUser[u];
+    return { user: u, title: l.length > 1 ? l.length + " auto expenses added" : "Auto expense added", body: l.join(", "), tag: "auto" };
+  });
+}
+
+// Once per month for 90% and once for 100%. PUSH_BUDGET = { user: "yyyy-MM|level" }
+function pushBudget(ss, devices, props) {
+  const ym = remToday().slice(0, 7), out = [];
+  const sheet = ss.getSheetByName(monthSheetKey(MONTHS[+ym.slice(5) - 1], +ym.slice(0, 4)));
+  if (!sheet) return out;
+  const sum = {};
+  sheet.getDataRange().getValues().slice(1).forEach(function(r) {
+    if (!r[0]) return;
+    const u = String(r[2]).trim(), s = sum[u] = sum[u] || { Income: 0, Expense: 0 };
+    s[String(r[3]).trim()] += parseFloat(r[5]) || 0;
+  });
+  const told = JSON.parse(props.getProperty("PUSH_BUDGET") || "{}"), seen = {};
+  devices.forEach(function(d) {
+    const u = d.userName, s = sum[u];
+    if (!u || seen[u] || !s || !(s.Income > 0)) return;
+    seen[u] = true;
+    const pct = Math.round(s.Expense / s.Income * 100), level = pct >= 100 ? 100 : pct >= 90 ? 90 : 0;
+    const before = String(told[u] || "").split("|");
+    if (level <= (before[0] === ym ? +before[1] : 0)) return;
+    told[u] = ym + "|" + level;
+    out.push({ user: u, title: "Budget " + pct + "% used", body: inr(s.Expense) + " spent of " + inr(s.Income) + " this month", tag: "budget" });
+  });
+  if (out.length) props.setProperty("PUSH_BUDGET", JSON.stringify(told));
+  return out;
+}
+
+// ── Sending one message. Returns the HTTP status.
+function pushSend(device, message, jwts) {
+  const key = pushKey(), origin = device.endpoint.match(/^https:\/\/[^\/]+/)[0];
+  if (!jwts[origin]) jwts[origin] = pushJwt(origin, key);
+  return UrlFetchApp.fetch(device.endpoint, {
+    method: "post", contentType: "application/octet-stream", muteHttpExceptions: true,
+    headers: { "Content-Encoding": "aes128gcm", TTL: "86400", Urgency: "high",
+               Authorization: "vapid t=" + jwts[origin] + ", k=" + key.pub },
+    payload: pushSigned(pushEncrypt(JSON.stringify(message), pushUnb64(device.p256dh), pushUnb64(device.auth)))
+  }).getResponseCode();
+}
+
+function pushKey() {
+  const props = remProps();
+  let d = props.getProperty("PUSH_KEY");
+  if (!d) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      d = props.getProperty("PUSH_KEY");
+      if (!d) { d = pushB64(pushNumBytes(ecRandom())); props.setProperty("PUSH_KEY", d); }
+    } finally { lock.releaseLock(); }
+  }
+  const num = pushBytesNum(pushUnb64(d));
+  return { d: num, pub: pushB64(ecPublic(num)) };
+}
+
+function pushJwt(audience, key) {
+  const part = function(o) { return pushB64(pushUtf8(JSON.stringify(o))); };
+  const text = part({ typ: "JWT", alg: "ES256" }) + "." + part({
+    aud: audience, exp: Math.floor(Date.now() / 1000) + 12 * 3600,
+    sub: remProps().getProperty("PUSH_SITE") || "https://example.com"
+  });
+  return text + "." + pushB64(ecSign(pushSha(pushUtf8(text)), key.d));
+}
+
+// RFC 8291. eph / salt are given only by tests.
+function pushEncrypt(text, theirPub, auth, eph, salt) {
+  eph = eph || ecRandom();
+  salt = salt || pushRandom().slice(0, 16);
+  const pub = ecPublic(eph), shared = pushNumBytes(ecMul(eph, ecParse(theirPub))[0]);
+  const hkdf = function(slt, ikm, info, n) { return pushHmac(pushHmac(slt, ikm), info.concat([1])).slice(0, n); };
+  const ikm = hkdf(auth, shared, pushUtf8("WebPush: info").concat([0], theirPub, pub), 32);
+  const key = hkdf(salt, ikm, pushUtf8("Content-Encoding: aes128gcm").concat([0]), 16);
+  const iv  = hkdf(salt, ikm, pushUtf8("Content-Encoding: nonce").concat([0]), 12);
+  return salt.concat([0, 0, 16, 0, 65], pub, aesGcm(key, iv, pushUtf8(text).concat([2])));
+}
+
+// ── Bytes (0..255 arrays; Apps Script itself uses -128..127)
+function pushSigned(a)   { return a.map(function(b) { return b > 127 ? b - 256 : b; }); }
+function pushUnsigned(a) { return Array.from(a, function(b) { return b & 255; }); }
+function pushUtf8(s)     { return pushUnsigned(Utilities.newBlob(s).getBytes()); }
+function pushSha(a)      { return pushUnsigned(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, pushSigned(a))); }
+function pushHmac(k, a)  { return pushUnsigned(Utilities.computeHmacSha256Signature(pushSigned(a), pushSigned(k))); }
+function pushB64(a)      { return Utilities.base64EncodeWebSafe(pushSigned(a)).replace(/=+$/, ""); }
+function pushUnb64(s) {
+  s = String(s).replace(/=+$/, "");
+  try { return pushUnsigned(Utilities.base64DecodeWebSafe(s + "===".slice(0, (4 - s.length % 4) % 4))); } catch (e) { return []; }
+}
+function pushRandom()    { return pushSha(pushUtf8(Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid())); }   // 32 bytes
+function pushBytesNum(a) { return BigInt("0x" + a.map(function(b) { return ("0" + b.toString(16)).slice(-2); }).join("")); }
+function pushNumBytes(n) {
+  return ("0".repeat(64) + n.toString(16)).slice(-64).match(/../g).map(function(h) { return parseInt(h, 16); });
+}
+
+// ── P-256. Points are [x, y]; the multiplication works in Jacobian [X, Y, Z]
+const EC_0 = BigInt(0), EC_1 = BigInt(1), EC_2 = BigInt(2), EC_3 = BigInt(3), EC_4 = BigInt(4), EC_8 = BigInt(8);
+const EC_P = BigInt("0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff");
+const EC_N = BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551");
+const EC_B = BigInt("0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b");
+const EC_G = [BigInt("0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296"),
+              BigInt("0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5")];
+
+function ecMod(a, m) { const r = a % m; return r < EC_0 ? r + m : r; }
+function ecInv(a, m) {
+  let r0 = m, r1 = ecMod(a, m), t0 = EC_0, t1 = EC_1;
+  while (r1 > EC_0) {
+    const q = r0 / r1;
+    let t = r0 - q * r1; r0 = r1; r1 = t;
+    t = t0 - q * t1; t0 = t1; t1 = t;
+  }
+  return ecMod(t0, m);
+}
+
+function ecDouble(p) {
+  if (!p) return null;
+  const P = EC_P, X = p[0], Y = p[1], Z = p[2];
+  const d = Z * Z % P, g = Y * Y % P, b = X * g % P, a = EC_3 * ecMod((X - d) * (X + d), P) % P;
+  const x = ecMod(a * a - EC_8 * b, P);
+  return [x, ecMod(a * (EC_4 * b - x) - EC_8 * g * g, P), ecMod(EC_2 * Y * Z, P)];
+}
+
+// p Jacobian + q affine
+function ecAdd(p, q) {
+  if (!p) return [q[0], q[1], EC_1];
+  const P = EC_P, zz = p[2] * p[2] % P;
+  const h = ecMod(q[0] * zz - p[0], P), r = ecMod(q[1] * zz % P * p[2] - p[1], P);
+  if (h === EC_0) return r === EC_0 ? ecDouble(p) : null;
+  const hh = h * h % P, hhh = hh * h % P, v = p[0] * hh % P;
+  const x = ecMod(r * r - hhh - EC_2 * v, P);
+  return [x, ecMod(r * (v - x) - p[1] * hhh, P), p[2] * h % P];
+}
+
+function ecMul(k, q) {
+  let p = null;
+  k.toString(2).split("").forEach(function(bit) {
+    p = ecDouble(p);
+    if (bit === "1") p = ecAdd(p, q);
+  });
+  const i = ecInv(p[2], EC_P), ii = i * i % EC_P;
+  return [p[0] * ii % EC_P, p[1] * ii % EC_P * i % EC_P];
+}
+
+function ecRandom() { return pushBytesNum(pushRandom()) % (EC_N - EC_1) + EC_1; }
+function ecPublic(d) { const q = ecMul(d, EC_G); return [4].concat(pushNumBytes(q[0]), pushNumBytes(q[1])); }
+function ecParse(a) {
+  const x = pushBytesNum(a.slice(1, 33)), y = pushBytesNum(a.slice(33, 65));
+  if (a.length !== 65 || a[0] !== 4 || ecMod(y * y - (x * x * x - EC_3 * x + EC_B), EC_P) !== EC_0) throw new Error("Bad device key");
+  return [x, y];
+}
+function ecSign(hash, d) {
+  const z = pushBytesNum(hash);
+  for (;;) {
+    const k = ecRandom(), r = ecMul(k, EC_G)[0] % EC_N, s = ecMod(ecInv(k, EC_N) * (z + r * d), EC_N);
+    if (r !== EC_0 && s !== EC_0) return pushNumBytes(r).concat(pushNumBytes(s));
+  }
+}
+
+// ── AES-128-GCM → ciphertext + 16-byte tag
+function aesXtime(a) { return ((a << 1) ^ (a & 128 ? 27 : 0)) & 255; }
+
+function aesSbox() {
+  const box = [99];
+  for (let p = 1, q = 1, i = 0; i < 255; i++) {
+    p = p ^ aesXtime(p);                                        // p × 3
+    q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255;            // q ÷ 3
+    if (q & 128) q ^= 9;
+    const rot = function(n) { return ((q << n) | (q >> (8 - n))) & 255; };
+    box[p] = q ^ rot(1) ^ rot(2) ^ rot(3) ^ rot(4) ^ 99;
+  }
+  return box;
+}
+
+function aesCipher(key) {
+  const box = aesSbox(), w = key.slice();
+  for (let i = 16, rc = 1; i < 176; i += 4) {
+    let t = w.slice(i - 4, i);
+    if (i % 16 === 0) { t = [box[t[1]] ^ rc, box[t[2]], box[t[3]], box[t[0]]]; rc = aesXtime(rc); }
+    for (let j = 0; j < 4; j++) w.push(w[i - 16 + j] ^ t[j]);
+  }
+  return function(block) {
+    let s = block.map(function(b, i) { return b ^ w[i]; });
+    for (let r = 1; r <= 10; r++) {
+      const t = s.map(function(_, i) { return box[s[(i + 4 * (i % 4)) % 16]]; });   // SubBytes + ShiftRows
+      s = t.map(function(b, i) {
+        const c = i - i % 4, n = t[c + (i + 1) % 4];
+        const mixed = r === 10 ? b : b ^ t[c] ^ t[c + 1] ^ t[c + 2] ^ t[c + 3] ^ aesXtime(b ^ n);
+        return mixed ^ w[16 * r + i];
+      });
+    }
+    return s;
+  };
+}
+
+function aesGcm(key, iv, data) {
+  const enc = aesCipher(key), R = BigInt("0xe1000000000000000000000000000000"), TOP = BigInt(127);
+  const num = pushBytesNum, h = num(enc(new Array(16).fill(0)));
+  const mul = function(x) {
+    let z = EC_0, v = h;
+    for (let i = TOP; i >= EC_0; i -= EC_1) {
+      if ((x >> i) & EC_1) z ^= v;
+      v = v & EC_1 ? (v >> EC_1) ^ R : v >> EC_1;
+    }
+    return z;
+  };
+  const ctr = function(n) { return enc(iv.concat([n >> 24 & 255, n >> 16 & 255, n >> 8 & 255, n & 255])); };
+  const out = [];
+  let y = EC_0;
+  for (let i = 0; i < data.length; i += 16) {
+    const ks = ctr(2 + i / 16), c = data.slice(i, i + 16).map(function(b, j) { return b ^ ks[j]; });
+    c.forEach(function(b) { out.push(b); });
+    y = mul(y ^ num(c.concat(new Array(16 - c.length).fill(0))));
+  }
+  y = mul(y ^ BigInt(data.length * 8));   // no additional data, so only the data length
+  const tag = pushNumBytes(y).slice(16), mask = ctr(1);
+  return out.concat(tag.map(function(b, i) { return b ^ mask[i]; }));
 }
 
 function createLoginSheet(ss) {

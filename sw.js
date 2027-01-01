@@ -1,6 +1,6 @@
 // Spendo service worker — caches the app shell so the installed app
 // opens instantly and works offline. Apps Script API calls are never cached.
-const CACHE = "spendo-v48";
+const CACHE = "spendo-v60";
 const SHELL = [
   "./",
   "index.html",
@@ -15,6 +15,9 @@ const SHELL = [
   "home-manage.png",
   "home-build.png",
   "home-plan.png",
+  "badge.png",
+  "favicon.ico",
+  "favicon.png",
   "icon-180.png",
   "icon-192.png",
   "icon-512.png"
@@ -68,4 +71,19 @@ self.addEventListener("fetch", e => {
     caches.match(req).then(hit => hit || fresh.catch(() =>
       req.mode === "navigate" ? caches.match("index.html") : Response.error()))
   );
+});
+
+// App notifications — sent by pushSend() in Code.gs
+self.addEventListener("push", e => {
+  let m = {};
+  try { m = e.data.json(); } catch {}
+  e.waitUntil(self.registration.showNotification(m.title || "Money Book", {
+    body: m.body || "", icon: "icon-192.png", badge: "badge.png", tag: m.tag || undefined, renotify: !!m.tag
+  }));
+});
+
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true })
+    .then(list => list.length ? list[0].focus() : self.clients.openWindow("./")));
 });

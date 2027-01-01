@@ -40,8 +40,8 @@
   }
   const kids = sel => () => document.querySelector(sel).children;
   const VIEWS = {
-    bootLogin: [kids("#login-screen")],
-    showHome: [kids("#home-screen .hm-wrap")],
+    bootLogin: [() => document.querySelectorAll(".lg-brand,.login-card,.login-card > :not(.err-msg)")],
+    showHome: [() => document.querySelectorAll(".hm-brand,.hm-panel,.hm-panel > *,.hm-card,.hm-go")],
     showMain: [kids("#app .content > div:not(.module-tabs-row):not([style*='none'])")],
     showReport: [kids("#rpt-content")], showMasterData: [kids("#md-content")],
     hideReport: [kids("#salary-section"), -24], hideMasterData: [kids("#rpt-content"), -24],
@@ -69,6 +69,125 @@
       }
     };
   }
+
+  // Runs `after` each time the global function `name` has run
+  function follow(name, after) {
+    const original = window[name];
+    if (typeof original !== "function") return;
+    window[name] = function (...args) {
+      const result = original.apply(this, args);
+      try { after(); } catch (e) { console.warn("motion-ui:", name, e); }
+      return result;
+    };
+  }
+
+  // ── Dashboard amounts count to their new value. The app writes the exact
+  // text first; the count only passes through on the way and ends on that text.
+  const AMOUNTS = ["s-bal", "s-inc", "s-exp", "s-prev-bal"].map(id => document.getElementById(id));
+  const counts = new Map();   // element → { text, value, shown, frame }
+  const valueOf = text => (/^-/.test(text) ? -1 : 1) * parseFloat(text.replace(/[^\d.]/g, ""));
+  function stopCount(el) {
+    const c = counts.get(el);
+    if (!c || !c.frame) return;
+    cancelAnimationFrame(c.frame);
+    c.frame = 0;
+    c.shown = c.value;
+    el.textContent = c.text;
+  }
+  function countTo(el, from) {
+    const text = el.textContent, value = valueOf(text), old = counts.get(el);
+    if (S.amountsHidden || isNaN(value)) return;
+    if (from === undefined) {
+      if (old && old.text === text) return;          // same amount again: let a running count finish
+      from = old ? old.shown : 0;
+    }
+    if (old) cancelAnimationFrame(old.frame);
+    const c = { text, value, shown: value, frame: 0 };
+    counts.set(el, c);
+    if (from === value || !el.offsetParent) return;
+    const sign = /^\+/.test(text) ? "+" : "", began = performance.now();
+    const step = now => {
+      const p = Math.min(1, Math.max(0, (now - began) / 800));
+      if (p === 1) { c.frame = 0; c.shown = value; el.textContent = text; return; }
+      c.shown = Math.round(from + (value - from) * (1 - (1 - p) ** 3));
+      el.textContent = (c.shown < 0 ? "-" : sign) + fmtINR(Math.abs(c.shown));
+      c.frame = requestAnimationFrame(step);
+    };
+    step(began);
+  }
+  // Hiding amounts stores the text on screen, so it must be the final one
+  const mask = window.maskAmounts;
+  window.maskAmounts = function (hide) { AMOUNTS.forEach(stopCount); return mask(hide); };
+
+  // ── Spending bars grow one after another (from their old length if they had one)
+  let bars = { key: "", began: 0, from: {} }, widths = {};
+  function growBars(fromZero) {
+    const cards = [...document.querySelectorAll("#cats-list .cat-card")].filter(c => c.querySelector(".cat-fill"));
+    if (!cards.length || !cards[0].offsetParent) return;
+    const now = {};
+    cards.forEach(c => { now[c.querySelector(".cat-name").textContent] = parseFloat(c.querySelector(".cat-fill").style.width) || 0; });
+    const key = JSON.stringify(now);
+    if (fromZero || key !== bars.key) bars = { key, began: performance.now(), from: fromZero ? {} : widths };
+    widths = now;
+    const passed = performance.now() - bars.began;
+    if (passed > 1500) return;
+    cards.forEach((c, i) => {   // the list is redrawn during a load: continue where it was
+      const name = c.querySelector(".cat-name").textContent, from = (bars.from[name] || 0) / (now[name] || 1);
+      c.querySelector(".cat-fill").animate([{ transform: `scaleX(${from})` }, { transform: "none" }],
+        { duration: 750, delay: i * 90, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" }).currentTime = passed;
+    });
+  }
+  follow("renderSummary", () => { AMOUNTS.forEach(el => countTo(el)); growBars(); });
+  follow("showMain", () => { AMOUNTS.forEach(el => { stopCount(el); countTo(el, 0); }); growBars(true); });
+  const change = window.changeMonth;   // another month starts from zero
+  const reset = () => { AMOUNTS.forEach(stopCount); counts.clear(); widths = {}; bars.key = ""; };
+  window.changeMonth = function () { reset(); return change(); };
+  MONTH_COMBO_ONCHANGE["month-pick"] = window.changeMonth;
+
+  // ── Saved transaction: a new row opens, and it glows once it is on screen
+  let seen = null;
+  follow("renderTxs", () => {
+    if (seen) seen.disconnect();
+    seen = null;
+    const t = S.glowTx;
+    if (!t) return;
+    if (Date.now() - t.at > 60000) { S.glowTx = null; return; }
+    const card = document.querySelector(`#tx-list .tx-card[data-id="${CSS.escape(t.id)}"]`);
+    if (!card) return;
+    if (t.isNew) {
+      t.isNew = false;
+      card.animate([{ height: 0, paddingTop: 0, paddingBottom: 0, opacity: 0, overflow: "hidden" },
+                    { height: card.offsetHeight + "px", opacity: 1, overflow: "hidden" }], { duration: 380, easing: "cubic-bezier(.2,.9,.3,1)" });
+    }
+    seen = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      seen.disconnect();
+      S.glowTx = null;
+      card.animate([{ boxShadow: "0 0 0 2px #7be0b0,0 0 28px rgba(123,224,176,.65)" },
+                    { boxShadow: "0 0 0 2px rgba(123,224,176,0),0 0 28px rgba(123,224,176,0)" }], { duration: 1700, easing: "ease-in" });
+    }, { threshold: 0.6 });
+    seen.observe(card);
+  });
+
+  // ── Deleted transaction slides out and the list closes up (awaited by delTx)
+  window.txLeave = async id => {
+    const card = document.querySelector(`#tx-list .tx-card[data-id="${CSS.escape(id)}"]`);
+    if (!card || !card.offsetParent || document.hidden) return;
+    card.style.pointerEvents = "none";
+    const gap = getComputedStyle(card.parentElement).rowGap;
+    const run = (frames, duration) => card.animate(frames, { duration, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
+    await run([{ transform: "none", opacity: 1 }, { transform: "translateX(-105%)", opacity: 0 }], 240);
+    await run([{ height: card.offsetHeight + "px", overflow: "hidden" },
+               { height: 0, paddingTop: 0, paddingBottom: 0, borderWidth: 0, marginBottom: "-" + gap, overflow: "hidden" }], 180);
+  };
+
+  // ── Wrong user ID or password: the panel shakes its head
+  const showError = window.showErr;
+  window.showErr = function (id, msg) {
+    showError(id, msg);
+    const pane = document.getElementById(id).closest(".login-card,.sheet");
+    if (pane) pane.animate({ translate: ["0", "-9px", "8px", "-6px", "4px", "0"] }, { duration: 420, easing: "ease-out" });
+  };
 
   // ── Popups: sheet springs up, slides away on close
   document.querySelectorAll(".backdrop").forEach(bd => {
