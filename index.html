@@ -22,12 +22,13 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
   /* v5.1 — dark glass: translucent panes over a smooth deep forest gradient */
-  --bg:#17342a;--bg3:rgba(255,255,255,.09);--bg4:rgba(255,255,255,.14);
-  --sur:rgba(255,255,255,.09);--sur2:rgba(255,255,255,.16);
+  --bg:#17342a;--bg3:rgba(123,224,176,.12);--bg4:rgba(123,224,176,.18);
+  --sur:rgba(70,176,130,.17);--sur2:rgba(70,176,130,.3);
   --pop:#1d3a2f;                      /* opaque: dropdowns, <option> */
   --bdr:rgba(255,255,255,.12);--bdr2:rgba(255,255,255,.22);
   --edge:rgba(255,255,255,.24);       /* light rim of a glass pane */
   --tx:#f3f8f5;--tx2:#e6efea;--tx3:#d8e5de;
+  --tap:rgba(52,158,114,.38);         /* row or card under the finger */
   --pane:rgba(23,74,54,.84);          /* theme green glass under anything with data, so text stays readable over the moving light */
   --ac:#7be0b0;--ac2:#a5efcb;--acbg:rgba(123,224,176,.15);
   --gr:#8df0c0;--grbg:rgba(123,224,176,.15);
@@ -45,7 +46,7 @@
   --st:env(safe-area-inset-top,0px);
   --nb:max(0px,calc(var(--sb) - 1.15rem));   /* floating bar: sits just above the iPhone home indicator */
 }
-html{font-size:16px;background:#17342a;overscroll-behavior:none;overflow-x:hidden;-webkit-text-size-adjust:100%}
+html{color-scheme:dark;font-size:16px;background:#17342a;overscroll-behavior:none;overflow-x:hidden;-webkit-text-size-adjust:100%}
 body{
   font-family:'Plus Jakarta Sans',sans-serif;color:var(--tx);
   max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;
@@ -208,7 +209,7 @@ img{-webkit-user-drag:none}
 .timer-pill{padding:.22rem .58rem;border-radius:20px;font-size:.68rem;font-weight:700;white-space:nowrap;background:var(--ambg);border:1px solid rgba(240,160,32,.22);color:var(--am)}
 .timer-pill.red{background:var(--rdbg);border-color:rgba(240,92,92,.22);color:var(--rd)}
 .logout-btn{background:none;border:1px solid var(--bdr2);border-radius:7px;color:var(--tx3);font-size:.7rem;padding:.26rem .52rem;cursor:pointer;font-family:inherit;flex-shrink:0;transition:all .14s}
-.logout-btn:active{background:var(--sur2);color:var(--tx)}
+.logout-btn:active{background:var(--tap);color:var(--tx)}
 
 /* ─── Content ─── */
 .content{flex:1;overflow-y:auto;padding:.95rem .95rem calc(84px + var(--sb))}
@@ -228,7 +229,7 @@ img{-webkit-user-drag:none}
 .hero-val{font-family:'Plus Jakarta Sans',sans-serif;font-size:2.2rem;font-weight:800;color:#fff;letter-spacing:-.03em;margin-bottom:.9rem;position:relative;z-index:1;min-height:2.8rem}
 .hero-val.neg{color:#ff8a8a}
 .hero-row{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;position:relative;z-index:1}
-.hero-mini{background:rgba(255,255,255,.08);border-radius:11px;padding:.65rem .8rem}
+.hero-mini{background:rgba(123,224,176,.09);border-radius:11px;padding:.65rem .8rem}
 .mini-lbl{font-size:.63rem;color:rgba(255,255,255,.72);margin-bottom:.18rem;text-transform:uppercase;letter-spacing:.04em}
 .mini-val{font-family:'Plus Jakarta Sans',sans-serif;font-size:1rem;font-weight:700;min-height:1.3rem}
 .mini-val.g{color:#5ee8a8}
@@ -237,11 +238,11 @@ img{-webkit-user-drag:none}
 /* v2.3/v2.5 — cumulative carried balance row (clickable) */
 .prev-bal-row{
   display:flex;align-items:center;justify-content:space-between;
-  background:rgba(255,255,255,.06);border-radius:10px;padding:.55rem .8rem;
+  background:rgba(123,224,176,.08);border-radius:10px;padding:.55rem .8rem;
   margin-top:.65rem;position:relative;z-index:1;
   cursor:pointer;transition:background .15s;
 }
-.prev-bal-row:active{background:rgba(255,255,255,.1)}
+.prev-bal-row:active{background:var(--tap)}
 .prev-bal-lbl{font-size:.68rem;color:rgba(255,255,255,.72);letter-spacing:.02em;display:flex;align-items:center;gap:.35rem}
 .prev-bal-tap{font-size:.6rem;color:rgba(255,255,255,.72);font-style:italic}
 .prev-bal-val{font-size:.92rem;font-weight:700;color:rgba(255,255,255,.75)}
@@ -293,7 +294,7 @@ img{-webkit-user-drag:none}
 /* ─── Transaction Cards ─── */
 .tx-list{display:flex;flex-direction:column;gap:.42rem}
 .tx-card{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r2);padding:.78rem .9rem;display:flex;align-items:flex-start;gap:.75rem}
-.tx-card:active{background:var(--sur2)}
+.tx-card:active{background:var(--tap)}
 .tx-ico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
 .tx-ico.income{background:var(--grbg)}
 .tx-ico.expense{background:var(--rdbg)}
@@ -309,7 +310,7 @@ img{-webkit-user-drag:none}
 .tx-amt.expense{color:var(--rd)}
 .tx-acts{display:flex;gap:.28rem;margin-top:.28rem;justify-content:flex-end}
 .tx-act{background:var(--bg4);border:none;cursor:pointer;color:var(--tx3);font-size:.67rem;padding:.19rem .46rem;border-radius:5px;font-family:inherit;font-weight:500;transition:all .13s}
-.tx-act:active{background:var(--sur2);color:var(--tx)}
+.tx-act:active{background:var(--tap);color:var(--tx)}
 .tx-act.del:active{background:var(--rdbg);color:var(--rd)}
 
 /* ─── Category Cards ─── */
@@ -382,7 +383,7 @@ img{-webkit-user-drag:none}
 .pr-foot{font-size:.7rem;color:var(--tx3);margin-top:.45rem}
 .pr-warn{font-size:.75rem;color:var(--am)}
 .fin-card{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:.8rem .9rem;margin-bottom:.55rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:.6rem}
-.fin-card:active{background:var(--sur2)}
+.fin-card:active{background:var(--tap)}
 .fin-name{font-weight:700;font-size:.95rem}
 .fin-sub{font-size:.72rem;color:var(--tx3);margin-top:.18rem}
 .fin-pend{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:.9rem;text-align:right;white-space:nowrap}
@@ -393,7 +394,6 @@ img{-webkit-user-drag:none}
 .fin-table th{background:var(--bg3);color:var(--tx2);font-weight:700;text-align:left;padding:.4rem .6rem;font-size:.66rem;text-transform:uppercase;letter-spacing:.03em}
 .fin-table td{padding:.38rem .6rem;border-top:1px solid var(--bdr);line-height:1.25}
 .fin-table tbody tr{cursor:pointer}
-.fin-table tbody tr:active{background:var(--sur2)}
 .fin-yes{color:var(--gr);font-weight:700}.fin-no{color:var(--rd);font-weight:700}
 #fin-month-bd,#chit-month-bd{z-index:210}
 html.popup-open{overflow:hidden}
@@ -409,7 +409,11 @@ html.popup-open{overflow:hidden}
 .chit-fit tr.chit-2nd td{background:var(--acbg)}
 .chit-fit .sm.fin-yes{color:var(--gr)}
 .chit-check{display:flex;align-items:center;gap:.6rem;background:var(--sur2);border:1px solid var(--bdr2);border-radius:var(--r2);padding:.65rem .8rem;margin-bottom:.9rem;cursor:pointer;font-size:.85rem;font-weight:600;color:var(--tx)}
-.chit-check input{width:18px;height:18px;margin:0;flex-shrink:0;accent-color:var(--ac);cursor:pointer}
+.chit-check input{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin:0;flex-shrink:0;cursor:pointer;
+  border:1.5px solid rgba(165,239,203,.6);border-radius:7px;background:rgba(52,158,114,.22) center/14px no-repeat;transition:background-color .15s}
+.chit-check input:checked{border-color:#7be0b0;background-color:#2f9a6f;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.500l3.300 3.300L13 4.800'/%3E%3C/svg%3E")}
+.chit-check input:disabled{opacity:.5}
 .chit-check:has(input:checked){border-color:var(--ac);background:var(--acbg);color:var(--ac2)}
 .fin-table.fit{table-layout:fixed;white-space:normal}
 .fin-table.fit th,.fin-table.fit td{padding:.36rem .3rem;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;overflow-wrap:break-word}
@@ -492,6 +496,13 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 #rent-pay-bd,#house-close-bd{z-index:210}
 #water-form-bd{z-index:220}
 #remind-bd{z-index:230}
+.rm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;padding:.25rem;margin:.7rem 0 .8rem;border-radius:999px;background:var(--sur);border:1px solid var(--edge)}
+.rm-tabs button{min-height:38px;border:none;border-radius:999px;background:none;color:var(--tx2);font:600 .85rem/1 inherit;font-family:inherit;cursor:pointer}
+.rm-tabs button[aria-pressed="true"]{background:rgba(14,84,57,.86);color:#fff;box-shadow:var(--lens)}
+.rm-pic{min-height:12rem;margin-bottom:.9rem;display:flex;align-items:center;justify-content:center}
+.rm-pic img{display:block;max-width:100%;max-height:min(52vh,calc(100dvh - 21.5rem));border-radius:14px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.rm-pic img:not([src]){visibility:hidden}
+#rm-v-img .btn,#rm-v-text .btn{white-space:nowrap}
 .dash-pay{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .rm-btn{background:var(--acbg);border:1px solid rgba(34,227,154,.3);border-radius:8px;color:var(--ac2);font-size:.72rem;font-weight:700;padding:.2rem .45rem;cursor:pointer;margin-top:.25rem;font-family:inherit}
 .hc-in{display:flex;align-items:center;gap:.15rem}
@@ -523,7 +534,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 
 /* ════ v2.4 — Back button ════ */
 .back-btn{background:none;border:1px solid var(--bdr2);border-radius:8px;color:var(--tx2);padding:.28rem .6rem .28rem .45rem;cursor:pointer;display:flex;align-items:center;gap:.3rem;font-family:inherit;font-size:.8rem;font-weight:600;transition:all .14s;flex-shrink:0}
-.back-btn:active{background:var(--sur2)}
+.back-btn:active{background:var(--tap)}
 
 /* ════ v2.4 — Report screen ════ */
 .rpt-heading{margin-bottom:.85rem}
@@ -535,7 +546,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 
 /* User summary cards */
 .rpt-user-card{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r2);padding:.9rem 1rem;margin-bottom:.5rem;cursor:pointer;transition:background .14s}
-.rpt-user-card:active{background:var(--sur2)}
+.rpt-user-card:active{background:var(--tap)}
 .rpt-user-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem}
 .rpt-user-nm{font-weight:700;font-size:.93rem;color:var(--tx);flex:1}
 .rpt-user-bal{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:.95rem}
@@ -677,7 +688,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   cursor:pointer;display:flex;align-items:center;justify-content:center;
   transition:all .15s;
 }
-.eye-toggle-btn:active{background:var(--sur2)}
+.eye-toggle-btn:active{background:var(--tap)}
 .eye-toggle-btn.hidden-mode{
   background:var(--acbg);border-color:rgba(34,227,154,.35);color:var(--ac2);
 }
@@ -706,7 +717,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .saving-hero-lbl{font-size:.65rem;color:rgba(255,255,255,.72);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.32rem;position:relative;z-index:1}
 .saving-hero-val{font-family:'Plus Jakarta Sans',sans-serif;font-size:2.1rem;font-weight:800;color:#5ee8a8;letter-spacing:-.03em;margin-bottom:.9rem;position:relative;z-index:1;min-height:2.8rem}
 .saving-stat-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;position:relative;z-index:1}
-.saving-stat{background:rgba(255,255,255,.08);border-radius:11px;padding:.65rem .8rem}
+.saving-stat{background:rgba(123,224,176,.09);border-radius:11px;padding:.65rem .8rem}
 .saving-stat-lbl{font-size:.63rem;color:rgba(255,255,255,.72);margin-bottom:.18rem;text-transform:uppercase;letter-spacing:.04em}
 .saving-stat-val{font-family:'Plus Jakarta Sans',sans-serif;font-size:1rem;font-weight:700;min-height:1.3rem}
 .saving-stat-val.g{color:#5ee8a8}
@@ -848,7 +859,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   user-select:none;-webkit-user-select:none;
   transition:background .14s;
 }
-.sv-rpt-card-hdr:active{background:var(--sur2)}
+.sv-rpt-card-hdr:active{background:var(--tap)}
 .sv-rpt-card-hdr-row{display:flex;align-items:center;justify-content:space-between}
 .sv-rpt-chevron{
   color:var(--tx3);font-size:.8rem;flex-shrink:0;
@@ -969,8 +980,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   }
   .hero:hover,.saving-hero:hover{border-color:rgba(255,255,255,.42)}
   .prev-bal-row:hover{box-shadow:var(--glow-in),var(--lens)}
-  .fin-table tbody tr:not(.dash-sep):not(.dash-total):hover td{background-color:rgba(255,255,255,.1)}
-  .cat-opt:hover{background:rgba(255,255,255,.14)}
+  .fin-table tbody tr:not(.dash-sep):not(.dash-total):hover td{background-color:rgba(52,158,114,.24)}
+  .cat-opt:hover{background:var(--tap)}
   .field input:hover,.field select:hover,.field textarea:hover,.month-pick:hover,.rpt-type-pick:hover{border-color:rgba(255,255,255,.4);box-shadow:inset 0 0 0 99px rgba(255,255,255,.04)}
 }
 /* Pressed: same green, a little deeper (never white) */
@@ -978,7 +989,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .fin-icon-btn:active,.eye-toggle-btn:active,.hm-logout:active,.tx-act:active,.tx-act.del:active,.rm-btn:active,.type-btn:active,.ib-go:active{
   background:var(--btn-press);box-shadow:var(--lens);opacity:1;
 }
-.fin-table tbody tr:not(.dash-sep):not(.dash-total):active td{background-color:var(--btn)}
+.fin-table tbody tr:not(.dash-sep):not(.dash-total):active td{background-color:var(--tap)}
 
 /* ════ v5.2 — Modern layout: floating bottom bar, ring gauge, big type ════ */
 .module-tabs-row{
@@ -1054,7 +1065,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   --glass-rim:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(190,245,218,.3),0 6px 18px rgba(0,0,0,.22);
 }
 .tx-card,.cat-card,.fin-card,.budget-card,.rent-stat,.ms-stat,.fin-table-wrap,.rpt-user-card,.empty{
-  background-image:linear-gradient(150deg,rgba(255,255,255,.07),transparent 55%);
+  background-image:linear-gradient(150deg,rgba(165,239,203,.08),transparent 55%);
 }
 .login-card{
   background:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.06) 45%,rgba(190,245,218,.12));
@@ -1142,9 +1153,10 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   .hero::after{display:none}
 }
 /* ─── Page header: round badge, name on one line, one glass capsule.
-   Clear at the top of the page, frosted once content scrolls under it (.scrolled, set by script). ─── */
-.topbar{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid transparent;transition:background .25s,border-color .25s}
-.scrolled .topbar{background:rgba(20,54,41,.8);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-color:rgba(255,255,255,.14)}
+   Clear at the top of the page, solid green with a round bottom edge once content scrolls under it (.scrolled, set by script). ─── */
+.topbar{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid transparent;transition:background .12s}
+/* solid, not see-through: cards passing under it must not mix with the name */
+.scrolled .topbar{background:linear-gradient(120deg,#17402f,#1d4f3b);border-color:rgba(190,245,218,.28);border-radius:0 0 24px 24px;box-shadow:0 10px 24px rgba(0,0,0,.28)}
 .topbar-row1{padding:.7rem 1rem .6rem;gap:.7rem;border-bottom:none}
 .topbar-row2{padding:.1rem 1rem .6rem}
 .tb-badge{width:44px;height:44px;flex:none!important;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;
@@ -1162,9 +1174,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .topbar .back-btn{width:42px;height:42px;padding:0;justify-content:center;border-radius:50%}
 .hm-brand{padding-bottom:0}
 .hm-tag{color:rgba(255,255,255,.86);font-weight:500;letter-spacing:0}
-.rent-stick{transition:background .25s}
-html:not(.scrolled) .rent-stick{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
-@media (prefers-reduced-transparency:reduce){.scrolled .topbar,.scrolled .rent-stick{background:#17342a}}
+.scrolled .rent-stick{background:#1b4936;border-radius:0 0 24px 24px;box-shadow:0 10px 24px rgba(0,0,0,.28)}
 /* ─── Data first: solid theme-green panes, bright text, nothing smaller than 11.5px ─── */
 .tx-card,.cat-card,.fin-card,.budget-card,.rent-stat,.ms-stat,.fin-table-wrap,.rpt-user-card,.rpt-strip-box,.rpt-cat-total-row,
 .ms-cat-row,.ms-user-row,.sv-rpt-user-card,.sv-rpt-user-card-exp,.sv-tx-card,.sv-cat-summary,.sv-month-bar,.empty{background-color:var(--pane)}
@@ -1174,6 +1184,7 @@ html:not(.scrolled) .rent-stick{background:transparent;-webkit-backdrop-filter:n
 .hero{background-image:linear-gradient(140deg,rgba(33,104,76,.92),rgba(25,80,58,.92))}
 .prev-bal-lbl,.prev-bal-tap{color:#e6efea;font-size:.74rem}
 .prev-bal-tap{font-size:.72rem}
+.prev-bal-lbl{white-space:nowrap}
 .tx-user,.tx-lock{font-size:.72rem}
 .tab-pill{background:var(--glass-tab),rgba(14,84,57,.86)}   /* deeper green: white label stays clear */
 .hero-lbl,.mini-lbl,.mini-sub{color:#e6efea}
@@ -1188,7 +1199,9 @@ html:not(.scrolled) .rent-stick{background:transparent;-webkit-backdrop-filter:n
 .fin-table th,.fin-table.fit th{font-size:.74rem;color:var(--tx)}
 .fin-table.fit:not(.dash) th{font-size:.72rem;letter-spacing:-.03em}
 .fin-table .sm,.fin-table .pct{font-size:.72rem;font-weight:500}
-.fin-table .rent-badge{font-size:.72rem;white-space:normal;border-radius:10px;line-height:1.2}
+/* in tables the status is a coloured word, no pill: same height and left edge in every row */
+.fin-table .rent-badge{display:block;max-width:none;overflow:visible;padding:0;background:none;border-radius:0;font-size:.8rem;line-height:1.25;letter-spacing:-.02em}
+.fin-table .rent-badge.up{color:var(--tx)}
 .rem-time{font-size:.9rem}.rem-time .sm{font-size:.76rem}
 .rem-card.off,.rent-card.off{opacity:.78}
 .rent-stat .l{font-size:.72rem;text-transform:none;letter-spacing:0}
@@ -1247,8 +1260,8 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
 /* Rentals tabs stay under the top bar while the page scrolls (--tbh = its height, set by script).
    The page itself scrolls, so .content must not be a scroll box or sticky has no effect. */
 #app .content{overflow:visible;overflow-x:clip}
-.rent-stick{position:sticky;top:var(--tbh,76px);z-index:90;margin:-.95rem -.95rem .4rem;
-  background:rgba(22,56,43,.78);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);padding:.7rem .95rem .5rem}
+.rent-stick{position:sticky;top:calc(var(--tbh,76px) - 26px);z-index:90;margin:calc(-.95rem - 26px) -.95rem .4rem;
+  padding:calc(.7rem + 26px) .95rem .6rem;transition:background .12s}   /* 26px reach up behind the header: nothing shows in its round corners */
 .rent-stick .fin-subtabs{margin-bottom:0}
 .tx-act{min-height:31px;padding:.24rem .7rem;font-size:.72rem}
 </style>
@@ -1406,7 +1419,7 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
            the previous month(s) carried a positive balance forward -->
       <div class="prev-bal-row" id="prev-bal-row" onclick="openCarryPopup()" style="display:none">
         <div class="prev-bal-lbl">
-          ↩ Balance Carried Forward
+          ↩ Carried Forward
           <span class="prev-bal-tap">tap for details</span>
         </div>
         <div class="prev-bal-val syne" id="s-prev-bal">₹—</div>
@@ -1984,11 +1997,24 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
     <div class="sh-handle"></div>
     <div class="sh-title" id="rm-title">📲 Remind</div>
     <div class="fin-hint" id="rm-to" style="text-align:center"></div>
-    <div class="field"><label>Message <span style="color:var(--tx3);font-weight:400;text-transform:none">(you can change it)</span></label>
-      <textarea id="rm-text" rows="9" style="min-height:11rem;font-size:.85rem;line-height:1.45"></textarea></div>
-    <div class="sh-actions" style="grid-template-columns:2fr 1fr">
-      <button class="btn btn-primary" onclick="sendRemind()">WhatsApp</button>
-      <button class="btn btn-ghost" onclick="copyRemind()">📋 Copy</button>
+    <div class="rm-tabs">
+      <button id="rm-t-img" aria-pressed="true" onclick="remindView('image')">🖼 Bill Image</button>
+      <button id="rm-t-text" aria-pressed="false" onclick="remindView('text')">💬 Text</button>
+    </div>
+    <div id="rm-v-img">
+      <div class="rm-pic"><img id="rm-img" alt="Bill picture"/></div>
+      <div class="sh-actions" style="grid-template-columns:2fr 1fr">
+        <button class="btn btn-primary" id="rm-share" onclick="shareBill()">Send Image</button>
+        <button class="btn btn-ghost" id="rm-save" onclick="saveBill()">Save</button>
+      </div>
+    </div>
+    <div id="rm-v-text" style="display:none">
+      <div class="field"><label>Message <span style="color:var(--tx3);font-weight:400;text-transform:none">(you can change it)</span></label>
+        <textarea id="rm-text" rows="9" style="height:44vh;min-height:11rem;font-size:.85rem;line-height:1.45"></textarea></div>
+      <div class="sh-actions" style="grid-template-columns:2fr 1fr">
+        <button class="btn btn-primary" onclick="sendRemind()">WhatsApp</button>
+        <button class="btn btn-ghost" onclick="copyRemind()">📋 Copy</button>
+      </div>
     </div>
   </div>
 </div>
@@ -4633,7 +4659,8 @@ async function pushSub() {
 function savePushSub(sub) {
   const k = sub.toJSON().keys;
   return apiGET({ action: "savePushDevice", endpoint: sub.endpoint, p256dh: k.p256dh, auth: k.auth,
-                  userName: S.userName || S.userId, site: location.origin });
+                  userName: S.userName || S.userId, site: location.origin,
+                  app: location.origin + location.pathname });
 }
 
 // At start: keep the stored subscription (and its user) up to date
@@ -4666,28 +4693,47 @@ async function renderPush() {
   g("push-card").style.display = "";
 }
 
+// Readable reason for any failure: some errors arrive with an empty or null message
+function pushWhy(e) {
+  const m = e && typeof e === "object" ? e.message : e;
+  const text = m && m !== "null" && m !== "undefined" ? String(m) : "no reason given";
+  return e && e.name && e.name !== "Error" ? `${e.name}: ${text}` : text;
+}
+
 async function turnOnPush() {
   setBtn("push-on", true);
-  let sub = null;
+  let sub = null, step = "asking permission", fail = "";
   try {
     // Must come first: iOS only allows the question directly after a tap
     if (await Notification.requestPermission() !== "granted") return;
+    step = "app setup";
     const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) { toast("App is still installing. Close it, open again and retry.", "error"); return; }
+    if (!reg) throw new Error("App is still installing. Close it, open again and retry.");
+    step = "getting key from Google Script";
     const res = await apiGET({ action: "getPushKey" });
-    if (!res.success) { toast(/^Unknown action/.test(res.error) ? "Backend is old — deploy the new Code.gs first" : res.error, "error"); return; }
+    if (!res || !res.success || !res.key) {
+      const why = res && res.error;
+      throw new Error(/^Unknown action/.test(why || "") ? "Google Script is old. Deploy the new Code.gs as a New version." : pushWhy(why));
+    }
     const key = Uint8Array.from(atob(res.key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    step = "registering this phone";
+    await navigator.serviceWorker.ready;
     const old = await reg.pushManager.getSubscription();
     if (old) await old.unsubscribe();   // may belong to an earlier server key
-    await navigator.serviceWorker.ready;
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    if (!sub) throw new Error("The phone did not return a registration. Restart the phone and retry.");
+    step = "saving this phone in Google Sheet";
     const saved = await savePushSub(sub);
-    if (!saved.success) throw new Error(saved.error);
+    if (!saved || !saved.success) throw new Error(pushWhy(saved && saved.error));
     toast(saved.auto ? "Notifications are on" : "Saved, but the 5-minute job is missing. Run setupPush in Apps Script.", saved.auto ? "success" : "error");
   } catch (e) {
+    console.warn("turnOnPush:", step, e);
+    fail = `Could not turn on. Problem while ${step}: ${pushWhy(e)}`;
     if (sub) await sub.unsubscribe().catch(() => {});   // not stored on the server → not really on
-    toast("Could not turn on: " + esc(e.message), "error");
-  } finally { renderPush(); }
+  } finally {
+    await renderPush();
+    if (fail) g("push-txt").textContent = fail;   // stays on the card, so it can be read and sent
+  }
 }
 
 async function turnOffPush() {
@@ -4705,12 +4751,19 @@ async function turnOffPush() {
 
 async function testPush() {
   setBtn("push-test", true);
+  let note;
   try {
     const sub = await pushSub();
+    if (!sub) throw new Error("This phone is not registered. Turn notifications on again.");
+    await savePushSub(sub);   // keeps the stored app address fresh; the message needs it
     const res = await apiGET({ action: "testPush", endpoint: sub.endpoint });
-    toast(res.success ? "Sent. It should appear in a few seconds." : esc(res.error), res.success ? "success" : "error");
-  } catch (e) { toast("Could not send. Check internet.", "error"); }
-  finally { renderPush(); }
+    if (!res || !res.success) throw new Error(pushWhy(res && res.error));
+    note = "Test sent. Lock the phone and wait 10 seconds. " + (IS_IOS
+      ? "Nothing? Open iPhone Settings > Notifications > Money Book: switch on Allow Notifications, Lock Screen, Notification Centre and Banners. Also switch off Focus / Do Not Disturb."
+      : "Nothing? Allow notifications for Money Book in the phone settings and switch off Do Not Disturb.");
+  } catch (e) { note = "Could not send the test: " + pushWhy(e); }
+  await renderPush();
+  g("push-txt").textContent = note;   // stays on the card
 }
 
 // ════════════════════════════════════════
@@ -4973,7 +5026,7 @@ function renderRentList() {
   if (!list.length && vacantRows) {
     g("rent-summary").innerHTML = "";
     g("rent-list").innerHTML = `<div class="fin-table-wrap"><table class="fin-table dash fit">
-      <colgroup><col style="width:25%"><col style="width:24%"><col style="width:24%"><col style="width:27%"></colgroup>
+      <colgroup><col style="width:23%"><col style="width:22%"><col style="width:26%"><col style="width:29%"></colgroup>
       <thead><tr><th>House No</th><th>Rent</th><th>Status</th><th>Paid / Due</th></tr></thead>
       <tbody>${vacantRows}</tbody></table></div>`;
     return;
@@ -4994,10 +5047,12 @@ function renderRentList() {
     if (h.active !== "No" && cur) { expected += cur.rent; received += cur.paid; }
     if (cur && cur.status === "paid" && due <= 0) recvIds.add(h.id);
     dueOf[h.id] = due; recvOf[h.id] = cur ? cur.paid : 0;
-    const badge = !cur ? rentBadge("up", RT.sub === "water" ? "No reading" : "From " + ymLabel(h.start))
-      : cur.status === "part" ? rentBadge("part", `${fmtINR(cur.balance)} due`)
-      : cur.status === "up" ? rentBadge("up", "Due " + fmtShortDate(cur.due))
-      : rentBadge(cur.status);
+    // Every status: one coloured word with a small line under it, like the Rent column
+    const sm = t => t ? `<span class="sm">${t}</span>` : "", lastPay = cur && cur.pays.length ? cur.pays[cur.pays.length - 1].paidOn : "";
+    const badge = !cur ? (RT.sub === "water" ? rentBadge("up", "No reading") : rentBadge("up", "Not started") + sm("From " + ymLabel(h.start)))
+      : rentBadge(cur.status) + sm(cur.status === "part" ? fmtINR(cur.balance) + " due"
+        : cur.status === "paid" ? (lastPay ? "On " + fmtDayMonth(lastPay) : "")
+        : cur.due ? "Due " + fmtShortDate(cur.due) : "");
     const remind = (cur && cur.balance > 0) || prev.amt > 0
       ? `<button class="rm-btn rm-ico" data-remind="${esc(h.id)}" title="Remind">📲</button>` : "";
     const dep = RT.sub === "rent" && depositInfo(h).pending > 0
@@ -5016,9 +5071,10 @@ function renderRentList() {
           <td>${charge}</td>
           <td>${badge}</td>
           <td class="${due > 0 ? "fin-no" : "fin-yes"}">${remind
-            ? `<span class="rm-line"><span>${due > 0 ? fmtINR(due) + " Due" : "—"}</span>${remind}</span>`
-            : due > 0 ? fmtINR(due) + " Due" : cur && cur.paid > 0 ? fmtINR(cur.paid) + " Paid" : "—"}${
-            prev.amt > 0 ? `<span class="sm">incl. ${fmtINR(prev.amt)} prev (${prev.months.join(", ")})</span>` : ""}${dep}</td>
+            ? `<span class="rm-line"><span>${due > 0 ? fmtINR(due) : "—"}</span>${remind}</span>`
+            : due > 0 ? fmtINR(due) : cur && cur.paid > 0 ? fmtINR(cur.paid) : "—"}${
+            due > 0 ? sm("Due" + (prev.amt > 0 ? ` · incl. ${fmtINR(prev.amt)} prev (${prev.months.join(", ")})` : ""))
+              : cur && cur.paid > 0 ? sm("Paid") : ""}${dep}</td>
         </tr>`;
   };
   const byLabel = (a, b) => houseLabel(a).localeCompare(houseLabel(b));
@@ -5029,7 +5085,7 @@ function renderRentList() {
     + (recvL.length ? sepRow("", "✅ Received Amount", recvL.reduce((t, x) => t + recvOf[x.h.id], 0)) + recvL.map(x => x.html).join("") : "");
   const cards  = `
     <div class="fin-table-wrap"><table class="fin-table dash fit">
-      <colgroup><col style="width:25%"><col style="width:24%"><col style="width:24%"><col style="width:27%"></colgroup>
+      <colgroup><col style="width:23%"><col style="width:22%"><col style="width:26%"><col style="width:29%"></colgroup>
       <thead><tr><th>House No</th><th>${RT.sub === "water" ? "Water" : "Rent"}</th><th>Status</th><th>Paid / Due</th></tr></thead>
       <tbody>${body}${vacantRows}</tbody>
     </table></div>`;
@@ -5547,32 +5603,70 @@ function rentPrevDue(h, ym, kind = "both") {
 
 // WhatsApp message (*text* = bold in WhatsApp). Older unpaid months are
 // added as "Previous Pending" and counted in Total. kind: "rent" (House Rent
-// tab), "water" (Water tab), "both" (Dashboard). Paid + Balance lines only
-// when part of the month is already paid.
+// tab), "water" (Water tab), "both" (Dashboard). Total + Already paid lines
+// only when part of the month is already paid.
 const MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-function rentRemindText(h, ym, kind = "both") {
+// Everything one bill needs, used by both the message and the picture.
+// Month ym bills the rent of the month before it ("December rent, due in Jan").
+function rentBill(h, ym, kind) {
   const r = kind !== "water" && +h.rent > 0 ? rentMonths(h, "rent").find(x => x.month === ym) : null;
   const w = kind !== "rent" ? rentMonths(h, "water").find(x => x.month === ym) : null;
-  const prev = rentPrevDue(h, ym, kind);
-  const amt  = (r ? r.rent : 0) + (w ? w.rent : 0) + prev.amt + (kind !== "water" ? depositInfo(h).pending : 0);
-  const paid = (r ? r.paid : 0) + (w ? w.paid : 0);
-  const items = [];
-  if (!r && !w && !prev.amt) items.push(kind === "water" ? "- No water reading for this month yet" : "- No rent for this month");
-  if (r) items.push(`- Rent: ${fmtINR(r.rent)}`);
-  if (w) items.push(`- Water Charges: ${fmtINR(w.rent)} (${(+w.bill.usage || 0).toLocaleString("en-IN")} Litres)`);
-  if (prev.amt) items.push(`- Previous Pending (${prev.months.join(", ")}): ${fmtINR(prev.amt)}`);
-  const depDue = kind !== "water" ? depositInfo(h).pending : 0;
-  if (depDue) items.push(`- Deposit Pending: ${fmtINR(depDue)}`);
-  items.push(`- *Total: ${fmtINR(amt)}*`);
-  if (paid > 0) items.push(`- Paid: ${fmtINR(paid)}`, `- *Balance: ${fmtINR(Math.max(0, amt - paid))}*`);
-  return [
-    "Hi,", "",
-    `*${MONTH_FULL[+ym.slice(5) - 1]} Month ${kind === "water" ? "Water Charges" : "Rent"} Details:*`, "",
-    items.join("\n"), "",
-    "Please make the payment via UPI or cash.", "",
-    "Also, kindly collect the electricity bill from my home.", "",
-    "Thank you!"
-  ].join("\n");
+  const sum = k => (r ? r[k] : 0) + (w ? w[k] : 0);
+  const b = {
+    r, w, ym, kind,
+    prevRent:  kind === "water" ? { amt: 0, months: [] } : rentPrevDue(h, ym, "rent"),
+    prevWater: kind === "rent"  ? { amt: 0, months: [] } : rentPrevDue(h, ym, "water"),
+    deposit: kind !== "water" ? depositInfo(h).pending : 0,
+    paid: sum("paid"), adj: sum("adj"),
+    rentLabel: `${MONTH_FULL[(+ym.slice(5) + 10) % 12]} Rent (Due in ${ymLabel(ym)})`
+  };
+  b.total = sum("balance") + b.prevRent.amt + b.prevWater.amt + b.deposit;
+  // Title and boxes follow what the bill really contains
+  b.hasWater = kind === "water" || !!w || b.prevWater.amt > 0;
+  b.hasRent  = kind !== "water" && (!!r || b.prevRent.amt > 0 || b.deposit > 0 || !b.hasWater);
+  b.title = !b.hasRent ? "Water Bill Amount" : b.hasWater ? "Rent & Water Amount" : "Rent Amount";
+  return b;
+}
+const numIN = n => (+n || 0).toLocaleString("en-IN");
+
+function rentRemindText(h, ym, kind = "both") {
+  const b = rentBill(h, ym, kind), { r, w } = b;
+  const lines = ["Hi,", "", `*${b.title} - ${MONTH_FULL[+ym.slice(5) - 1]} ${ym.slice(0, 4)}*`, ""];
+  // Meter reading of this month only; older unpaid months show just the amount
+  if (w) lines.push("*Meter Reading*", `Previous: ${numIN(w.bill.prev)}`, `Present: ${numIN(w.bill.present)}`, `Used: ${numIN(w.bill.usage)} Litres`, "");
+  lines.push("*Amount*");
+  if (!r && !w && !b.prevRent.amt && !b.prevWater.amt) lines.push(kind === "water" ? "No water reading for this month yet" : "No rent for this month");
+  if (r) lines.push(`${b.rentLabel}: ${fmtINR(r.rent)}`);
+  if (w) lines.push(`Water Bill: ${fmtINR(w.rent)}`);
+  if (b.prevRent.amt)  lines.push(`Previous Rent Balance (${b.prevRent.months.join(", ")}): ${fmtINR(b.prevRent.amt)}`);
+  if (b.prevWater.amt) lines.push(`Previous Water Balance (${b.prevWater.months.join(", ")}): ${fmtINR(b.prevWater.amt)}`);
+  if (b.deposit) lines.push(`Deposit Pending: ${fmtINR(b.deposit)}`);
+  if (b.paid > 0) lines.push(`Already Paid: ${fmtINR(b.paid)}`);
+  if (b.adj > 0)  lines.push(`Adjusted: ${fmtINR(b.adj)}`);
+  lines.push("", `*Total Payable: ${fmtINR(b.total)}*`, "",
+    "Pay Via UPI Or Cash.", "",
+    "Also, collect the electricity bill from my home and pay before the due date to avoid disconnection.", "",
+    "Thank you!");
+  return lines.join("\n");
+}
+
+// The same bill as a picture (bill-image.js)
+async function rentBillImage(h, ym, kind) {
+  await Promise.all([700, 800].map(x => document.fonts.load(`${x} 40px 'Plus Jakarta Sans'`, "Rent ₹"))).catch(() => {});
+  const b = rentBill(h, ym, kind), { r, w } = b, less = v => "− " + fmtINR(v);
+  const settled = x => x ? [x.paid > 0 && ["Already Paid", less(x.paid)], x.adj > 0 && ["Adjusted", less(x.adj)]] : [];
+  const rent = !b.hasRent ? null : [
+    r ? [b.rentLabel, fmtINR(r.rent), true] : ["Rent for this month", "No rent"],
+    b.prevRent.amt > 0 && ["Previous Rent Balance", fmtINR(b.prevRent.amt)],
+    b.deposit > 0 && ["Deposit Pending", fmtINR(b.deposit)], ...settled(r)].filter(Boolean);
+  const water = b.hasWater ? [
+    b.prevWater.amt > 0 && ["Previous Water Balance", fmtINR(b.prevWater.amt)],
+    ["Water Reading", w ? `${numIN(w.bill.prev)} – ${numIN(w.bill.present)}` : "Not taken yet"],
+    w && ["Water Bill", fmtINR(w.rent), true], ...settled(w)].filter(Boolean) : null;
+  const cv = drawBill({ title: b.title, month: ymLabel(ym), rent, water, total: fmtINR(b.total) });
+  const blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
+  if (!blob) throw new Error("no picture");
+  return new File([blob], `${b.title.replace(/[^A-Za-z]+/g, "-")}-${ymLabel(ym).replace(" ", "-")}.png`, { type: "image/png" });
 }
 
 // One tenant at a time — each has their own amounts
@@ -5589,6 +5683,44 @@ function showRemind() {
   const ph = rentPhone(h);
   g("rm-to").textContent = ph ? `To ${h.tenant ? h.tenant + " · " : ""}+${ph}` : "No phone saved — WhatsApp will ask which contact.";
   g("rm-text").value = rentRemindText(h, q.ym, q.kind);
+  // Made before the tap: iOS opens the share sheet only directly after one
+  q.file = null;
+  g("rm-share").disabled = g("rm-save").disabled = true;
+  g("rm-img").removeAttribute("src");
+  remindView("image");
+  rentBillImage(h, q.ym, q.kind).then(f => {
+    if (RT.remind !== q) return;   // another house was opened meanwhile
+    q.file = f;
+    if (RT.remindUrl) URL.revokeObjectURL(RT.remindUrl);
+    g("rm-img").src = RT.remindUrl = URL.createObjectURL(f);
+    g("rm-share").disabled = g("rm-save").disabled = false;
+  }).catch(e => { console.warn("bill image:", e); if (RT.remind === q) { remindView("text"); toast("Could not make the bill image. Send the text instead.", "error"); } });
+}
+
+function remindView(v) {
+  const img = v === "image";
+  g("rm-v-img").style.display  = img ? "" : "none";
+  g("rm-v-text").style.display = img ? "none" : "";
+  g("rm-t-img").setAttribute("aria-pressed", img);
+  g("rm-t-text").setAttribute("aria-pressed", !img);
+}
+
+async function shareBill() {
+  const f = RT.remind.file;
+  if (!f) return;
+  if (!(navigator.canShare && navigator.canShare({ files: [f] }))) { saveBill(); return; }
+  try {
+    await navigator.share({ files: [f] });
+    g("remind-bd").classList.remove("open");
+  } catch (e) { if (e.name !== "AbortError") toast("Could not open sharing. Hold the picture to save it.", "error"); }
+}
+
+function saveBill() {
+  const f = RT.remind.file;
+  if (!f) return;
+  const a = document.createElement("a");
+  a.href = g("rm-img").src; a.download = f.name;
+  document.body.appendChild(a); a.click(); a.remove();
 }
 
 function sendRemind() {
@@ -6556,11 +6688,11 @@ document.addEventListener("wheel", e => {
 new ResizeObserver(([e]) => {
   const h = e.target.offsetHeight;
   if (h) document.documentElement.style.setProperty("--tbh", h + "px");
-}).observe(document.querySelector("#app .topbar"));
+}).observe(document.querySelector("#app .topbar"), { box: "border-box" });   // border-box: the notch space is padding
 
-// Header turns to glass once the page is scrolled
+// Header turns solid once the page is scrolled
 (() => {
-  const mark = () => document.documentElement.classList.toggle("scrolled", window.scrollY > 6);
+  const mark = () => document.documentElement.classList.toggle("scrolled", window.scrollY > 2);
   window.addEventListener("scroll", mark, { passive: true });
   mark();
 })();
@@ -6592,6 +6724,7 @@ window.addEventListener("offline", syncOnline);
 syncOnline();
 </script>
 <script src="motion.min.js" defer></script>
+<script src="bill-image.js" defer></script>
 <script src="motion-ui.js" defer></script>
 </body>
 </html>

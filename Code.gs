@@ -128,7 +128,8 @@ function handleRequest(e) {
       default: return respond({ success: false, error: "Unknown action: " + action });
     }
   } catch (err) {
-    return respond({ success: false, error: err.message });
+    console.error(action, err && err.stack || err);   // Apps Script > Executions
+    return respond({ success: false, error: (err && err.message) || ("Server error in " + action + ": " + err) });
   }
 }
 
@@ -3965,6 +3966,7 @@ function savePushDevice(p) {
   if (!PUSH_HOSTS.test(d.endpoint)) return { success: false, error: "This browser's notification service is not supported." };
   if (pushUnb64(d.p256dh).length !== 65 || pushUnb64(d.auth).length !== 16) return { success: false, error: "Invalid notification keys." };
   if (/^https:\/\/[a-z0-9.-]+$/i.test(p.site || "")) remProps().setProperty("PUSH_SITE", p.site);
+  if (/^https:\/\/[a-z0-9.-]+\/[\w.\/-]*$/i.test(p.app || "")) remProps().setProperty("PUSH_APP", p.app);
   const same = parsePushDevices(SpreadsheetApp.getActiveSpreadsheet()).some(function(x) {
     return x.endpoint === d.endpoint && x.p256dh === d.p256dh && x.auth === d.auth && x.userName === d.userName;
   });
@@ -4070,6 +4072,18 @@ function pushBudget(ss, devices, props) {
   return out;
 }
 
+// Declarative Web Push (iOS 18.4+): the phone itself shows "notification", even when
+// the app's service worker does not run. Other browsers hand the same JSON to sw.js.
+function pushBody(message) {
+  const app = remProps().getProperty("PUSH_APP"), m = { title: message.title, body: message.body, tag: message.tag };
+  if (app) {
+    m.web_push = 8030;   // fixed marker from the standard
+    m.notification = { title: message.title, body: message.body || "", navigate: app, silent: false };
+    if (message.tag) m.notification.tag = message.tag;
+  }
+  return JSON.stringify(m);
+}
+
 // ── Sending one message. Returns the HTTP status.
 function pushSend(device, message, jwts) {
   const key = pushKey(), origin = device.endpoint.match(/^https:\/\/[^\/]+/)[0];
@@ -4078,7 +4092,7 @@ function pushSend(device, message, jwts) {
     method: "post", contentType: "application/octet-stream", muteHttpExceptions: true,
     headers: { "Content-Encoding": "aes128gcm", TTL: "86400", Urgency: "high",
                Authorization: "vapid t=" + jwts[origin] + ", k=" + key.pub },
-    payload: pushSigned(pushEncrypt(JSON.stringify(message), pushUnb64(device.p256dh), pushUnb64(device.auth)))
+    payload: pushSigned(pushEncrypt(pushBody(message), pushUnb64(device.p256dh), pushUnb64(device.auth)))
   }).getResponseCode();
 }
 

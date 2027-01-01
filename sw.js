@@ -1,12 +1,13 @@
 // Spendo service worker — caches the app shell so the installed app
 // opens instantly and works offline. Apps Script API calls are never cached.
-const CACHE = "spendo-v60";
+const CACHE = "spendo-v72";
 const SHELL = [
   "./",
   "index.html",
   "manifest.json",
   "motion.min.js",
   "motion-ui.js",
+  "bill-image.js",
   "logo.png",
   "logo-sm.png",
   "home-hero.jpg",
@@ -77,6 +78,7 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let m = {};
   try { m = e.data.json(); } catch {}
+  m = Object.assign({}, m.notification, m);
   e.waitUntil(self.registration.showNotification(m.title || "Money Book", {
     body: m.body || "", icon: "icon-192.png", badge: "badge.png", tag: m.tag || undefined, renotify: !!m.tag
   }));
