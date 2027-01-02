@@ -10,6 +10,21 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
 <meta name="apple-mobile-web-app-title" content="Money Book"/>
 <link rel="apple-touch-icon" href="icon-180.png"/>
+<!-- iPhone launch screens: same colour and logo as #splash, one per screen size -->
+<link rel="apple-touch-startup-image" media="(device-width:320px) and (device-height:568px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="launch/640x1136.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="launch/750x1334.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:736px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="launch/1242x2208.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="launch/1125x2436.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="launch/828x1792.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="launch/1242x2688.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="launch/1170x2532.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="launch/1179x2556.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="launch/1206x2622.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="launch/1260x2736.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="launch/1284x2778.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="launch/1290x2796.png"/>
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="launch/1320x2868.png"/>
+<link rel="preload" as="image" href="splash-logo.webp"/>
 <title>Suresh Money Book</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48"/>
 <link rel="icon" type="image/png" sizes="96x96" href="favicon.png"/>
@@ -496,6 +511,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 #rent-pay-bd,#house-close-bd{z-index:210}
 #water-form-bd{z-index:220}
 #remind-bd{z-index:230}
+#relogin-bd{z-index:400}   /* above any open form */
 .rm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;padding:.25rem;margin:.7rem 0 .8rem;border-radius:999px;background:var(--sur);border:1px solid var(--edge)}
 .rm-tabs button{min-height:38px;border:none;border-radius:999px;background:none;color:var(--tx2);font:600 .85rem/1 inherit;font-family:inherit;cursor:pointer}
 .rm-tabs button[aria-pressed="true"]{background:rgba(14,84,57,.86);color:#fff;box-shadow:var(--lens)}
@@ -1272,9 +1288,118 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
 #tx-list .tx-card{padding:.5rem .9rem;align-items:center}
 #tx-list .tx-acts,#tx-list .tx-lock{margin-top:.15rem}
 #tx-list .tx-user{line-height:1.3}
+/* ─── Yearly Spend Analysis: solid dark cards, so the chart colours stay clear ─── */
+.yr-card{background:#12291f;border:1px solid var(--bdr2);border-radius:20px;padding:.95rem;margin-bottom:.8rem}
+.yr-title{font-size:.98rem;font-weight:700;letter-spacing:-.02em;margin-bottom:.7rem}
+.yr-split{display:flex;align-items:center;gap:1rem}
+.yr-ring{position:relative;width:128px;height:128px;flex-shrink:0}
+.yr-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.yr-ring circle{fill:none;stroke-width:17}
+.yr-ring div{position:absolute;inset:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.yr-ring b{font-size:1.15rem;font-weight:800;line-height:1.15}
+.yr-ring span{font-size:.66rem;line-height:1.2;color:var(--tx3)}
+.yr-keys{flex:1;min-width:0;display:flex;flex-direction:column;gap:.5rem}
+.yr-keys>div{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;font-size:.82rem;line-height:1.3}
+.yr-keys span{color:var(--tx2);min-width:0;overflow-wrap:anywhere}
+.yr-keys i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:.4rem}
+.yr-keys b,.yr-list b,.yr-list em{font-variant-numeric:tabular-nums;white-space:nowrap}
+.yr-card .pos{color:var(--gr)}.yr-card .neg{color:var(--rd)}
+.yr-note{font-size:.78rem;line-height:1.4;color:var(--tx3);margin-top:.75rem}
+.yr-stats{grid-template-columns:1fr 1fr;margin-bottom:.8rem}
+.yr-pick{display:flex;flex-direction:column;gap:.1rem;margin-bottom:.7rem;font-size:.9rem;line-height:1.35}
+.yr-pick span{font-size:.78rem;color:var(--tx3)}
+.yr-bars{display:flex;gap:2px}
+.yr-bars button{flex:1;min-width:0;padding:0;border:none;background:none;color:var(--tx3);font-family:inherit;font-size:.68rem;font-weight:500;line-height:1.2;cursor:pointer}
+.yr-bars button>span{display:flex;align-items:flex-end;justify-content:center;height:120px;margin-bottom:.3rem;border-bottom:1px solid var(--bdr2)}
+.yr-bars i{display:block;width:72%;max-width:22px;border-radius:4px 4px 0 0;background:var(--ac);opacity:.5}
+.yr-bars button[aria-pressed="true"]{color:#fff;font-weight:700}
+.yr-bars button[aria-pressed="true"] i{opacity:1}
+.yr-list details{border-top:1px solid var(--bdr)}
+.yr-list summary{display:flex;align-items:center;gap:.6rem;min-height:44px;font-size:.84rem;cursor:pointer;list-style:none}
+.yr-list summary::-webkit-details-marker{display:none}
+.yr-ico{width:1.5rem;text-align:center}
+.yr-name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.yr-list em{font-style:normal;font-size:.76rem;color:var(--tx3);width:2.4rem;text-align:right}
+.yr-months{display:grid;grid-template-columns:1fr 1fr;gap:.35rem 1.4rem;padding:.1rem 0 .8rem 2.1rem;font-size:.78rem}
+.yr-months div{display:flex;justify-content:space-between;color:var(--tx2)}
+/* ─── Welcome: same green as the splash (v5.6) ─── */
+#welcome-screen{background:radial-gradient(90% 42% at 62% 22%,#2a6a50,transparent),linear-gradient(180deg,#1a3f31,#142e24 62%,#17342a)}
+#welcome-screen{position:fixed;inset:0;z-index:900;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow-y:auto;
+  padding:calc(1rem + var(--st)) max(1.4rem,calc(50% - 195px)) calc(1.6rem + var(--sb));transition:opacity .3s ease}
+#welcome-screen.gone{opacity:0;pointer-events:none}
+.wl-top{position:relative;width:100%;max-width:340px;height:clamp(170px,30vh,250px);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.wl-tick{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#3ccb55,#128a2c);box-shadow:inset 0 0 0 7px #17962f,inset 0 0 0 10px rgba(255,255,255,.4),0 10px 24px rgba(18,138,44,.3);display:flex;align-items:center;justify-content:center;animation:wlPop .5s cubic-bezier(.2,1.5,.5,1) both}
+.wl-tick svg{width:76px;height:76px}
+.wl-burst{position:absolute;inset:0}
+.wl-burst i{position:absolute;border-radius:2px;animation:wlBit .7s cubic-bezier(.15,.8,.3,1) both}
+@keyframes wlPop{from{transform:scale(.4);opacity:0}}
+@keyframes wlBit{from{left:50%;top:50%;opacity:0}}
+.wl-head{font-size:clamp(1.9rem,9vw,2.3rem);font-weight:800;letter-spacing:-.03em;line-height:1.15;color:var(--ac)}
+.wl-name{font-size:clamp(1.35rem,6.5vw,1.65rem);font-weight:800;letter-spacing:-.025em;margin-top:.3rem}
+.wl-sub{font-size:1.05rem;line-height:1.45;color:var(--tx2);margin:.7rem 0 1rem}
+.wl-pig{width:100%;max-width:340px;height:auto;aspect-ratio:400/226;flex-shrink:1;min-height:0;object-fit:contain}
+@media (max-height:640px){.wl-top{height:150px}.wl-tick{width:100px;height:100px}}
+@media (prefers-reduced-motion:reduce){.wl-tick,.wl-burst i{animation:none}#welcome-screen{transition:none}}
+/* ─── Add Transaction: round, so it covers as little of the amounts as possible;
+   the list ends above it, so the last card can always be scrolled clear ─── */
+#main-fab{width:56px;height:56px;padding:0;border-radius:50%;align-items:center;justify-content:center}
+#main-fab:not([style*="none"]){display:flex}
+#salary-section{padding-bottom:5.2rem}
+/* ─── Show / hide password ─── */
+.pw{position:relative}
+.pw input{padding-right:3.1rem!important}
+.pw button{position:absolute;right:.2rem;top:50%;width:44px;height:44px;margin-top:-22px;border:none;background:none;color:var(--ac2);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pw svg{width:21px;height:21px}
+.pw button[aria-pressed="true"] .off{display:none}
+/* ─── Splash: covers the page until bootApp / bootLogin has picked the first screen ─── */
+#splash{position:fixed;inset:0;z-index:1000;overflow:hidden;background:#08261c;transition:opacity .35s ease}
+#splash.gone{opacity:0;pointer-events:none}
+#splash .sp-bg{position:absolute;left:0;right:0;bottom:0;height:calc(100% + 2*var(--up,0px))}
+#splash .sp-bg svg{display:block;width:100%;height:100%}
+#splash img{position:absolute;left:50%;top:calc(42.5% - var(--up,0px)*1.15);height:calc(57% + var(--up,0px)*1.14);max-height:500px;width:auto;aspect-ratio:300/500;transform:translate(-50%,-50%)}
+#splash .sp-load{position:absolute;left:0;right:0;bottom:9.5%;text-align:center;color:#fff;font-size:.95rem;font-weight:500}
+#splash i{display:block;width:46px;height:46px;margin:0 auto .7rem;border-radius:50%;border:3px solid rgba(240,196,90,.28);border-top-color:#f6d583;animation:spin .9s linear infinite}
+@media (max-height:620px){#splash .sp-load{bottom:3.5%;font-size:.85rem}#splash i{width:32px;height:32px;margin-bottom:.4rem}}
+@media (prefers-reduced-motion:reduce){#splash{transition:none}#splash i{animation:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <div class="sp-bg"><svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="spB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c3326"/><stop offset=".5" stop-color="#08261c"/><stop offset="1" stop-color="#061d15"/></linearGradient>
+      <linearGradient id="spR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8a63" stop-opacity=".75"/><stop offset="1" stop-color="#14503a" stop-opacity="0"/></linearGradient>
+      <linearGradient id="spW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6a4b"/><stop offset=".6" stop-color="#0c3a2a"/><stop offset="1" stop-color="#071f17"/></linearGradient>
+      <linearGradient id="spG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c99a3a"/><stop offset=".3" stop-color="#8a6a25" stop-opacity=".55"/><stop offset=".72" stop-color="#ffe9a8"/><stop offset="1" stop-color="#d9a945"/></linearGradient>
+      <radialGradient id="spL"><stop offset="0" stop-color="#d9b04a" stop-opacity=".3"/><stop offset=".6" stop-color="#3f8f62" stop-opacity=".14"/><stop offset="1" stop-color="#3f8f62" stop-opacity="0"/></radialGradient>
+      <radialGradient id="spS"><stop offset="0" stop-color="#ffd978" stop-opacity=".8"/><stop offset="1" stop-color="#ffd978" stop-opacity="0"/></radialGradient>
+      <filter id="spF" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+    </defs>
+    <path d="M-200 0H590V844H-200z" fill="url(#spB)"/>
+    <path d="M590 0V90C380 130 250 250 130 420S-60 560 -200 600V470C10 420 90 240 190 110 230 60 250 30 262 0z" fill="url(#spR)"/>
+    <path d="M590 0V20C420 70 300 190 200 330S20 500 -200 540C20 440 120 300 210 170 260 100 300 50 320 0z" fill="url(#spR)" opacity=".6"/>
+    <circle cx="195" cy="235" r="215" fill="url(#spL)"/>
+    <path d="M-200 690C-60 700 40 668 130 640 240 606 320 640 400 672 480 700 540 690 590 680V844H-200z" fill="url(#spW)"/>
+    <path d="M-200 690C-60 700 40 668 130 640 240 606 320 640 400 672 480 700 540 690 590 680" fill="none" stroke="#e7bd57" stroke-width="12" opacity=".5" filter="url(#spF)"/>
+    <path d="M-200 690C-60 700 40 668 130 640 240 606 320 640 400 672 480 700 540 690 590 680C540 696 480 708 400 682 320 650 240 618 130 648 40 674 -60 708 -200 690z" fill="url(#spG)"/>
+    <path d="M-200 830C-20 850 60 740 180 716 280 696 340 752 590 700V844H-200z" fill="#06231a" opacity=".75"/>
+    <path d="M-200 830C-20 850 60 740 180 716 280 696 340 752 590 700" fill="none" stroke="url(#spG)" stroke-width="1.6" opacity=".8"/>
+    <circle cx="70" cy="400" r="8.0" fill="url(#spS)"/><circle cx="70" cy="400" r="1.6" fill="#fff3c9"/><circle cx="318" cy="250" r="7.0" fill="url(#spS)"/><circle cx="318" cy="250" r="1.4" fill="#fff3c9"/><circle cx="60" cy="300" r="6.0" fill="url(#spS)"/><circle cx="60" cy="300" r="1.2" fill="#fff3c9"/><circle cx="72" cy="785" r="9.0" fill="url(#spS)"/><circle cx="72" cy="785" r="1.8" fill="#fff3c9"/><circle cx="300" cy="640" r="9.0" fill="url(#spS)"/><circle cx="300" cy="640" r="1.8" fill="#fff3c9"/><circle cx="338" cy="430" r="6.0" fill="url(#spS)"/><circle cx="338" cy="430" r="1.2" fill="#fff3c9"/>
+  </svg></div>
+  <img src="splash-logo.webp" alt="" decoding="sync"/>
+  <div class="sp-load"><i></i>Loading…</div>
+</div>
+<script>
+// Installed app: the page starts below the status bar, the launch screen does not.
+// Lift the logo by half of that so it stays in place between the two.
+if (navigator.standalone) document.getElementById("splash").style.setProperty("--up", Math.max(0, Math.min(40, (screen.height - innerHeight) / 2)) + "px");
+function hideSplash() {
+  const s = document.getElementById("splash");
+  if (!s) return;
+  setTimeout(() => { s.classList.add("gone"); setTimeout(() => s.remove(), 400); }, Math.max(0, 600 - performance.now()));
+}
+setTimeout(hideSplash, 3000);   // never stuck, whatever happens
+</script>
 <div class="sky" aria-hidden="true"></div>
 
 <!-- ════════════ LOGIN ════════════ -->
@@ -1297,7 +1422,7 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
     </div>
     <div class="field">
       <label>Password</label>
-      <input type="password" id="l-pwd" placeholder="••••••••" autocomplete="current-password"/>
+      <div class="pw"><input type="password" id="l-pwd" placeholder="••••••••" autocomplete="current-password"/><button type="button" aria-label="Show password" aria-pressed="false" onclick="togglePwd(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="off" d="M4 4l16 16"/></svg></button></div>
     </div>
     <button class="btn btn-primary" id="l-btn" onclick="doLogin()">Sign In</button>
     <div class="err-msg" id="l-err"></div>
@@ -1305,14 +1430,26 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
   </div>
 </div>
 
+<!-- ════════════ WELCOME — once after a sign-in, over the home screen ════════════ -->
+<div id="welcome-screen" role="status" style="display:none" onclick="closeWelcome()">
+  <div class="wl-top">
+    <div class="wl-burst" id="wl-burst" aria-hidden="true"></div>
+    <div class="wl-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.800l4.600 4.600L19 7.600"/></svg></div>
+  </div>
+  <div class="wl-head">Welcome Back!</div>
+  <div class="wl-name">Suresh Money Book</div>
+  <div class="wl-sub">Your finances are now<br>in your hands!</div>
+  <img src="art-pig.svg" alt="" class="wl-pig"/>
+</div>
+
 <!-- ════════════ RE-LOGIN ════════════ -->
 <div class="backdrop" id="relogin-bd">
   <div class="sheet">
     <div class="sh-handle"></div>
     <div class="sh-title">Session Expired ⏱</div>
-    <p style="font-size:.82rem;color:var(--tx2);text-align:center;margin-bottom:1.1rem;line-height:1.5">Your 30-minute session ended.<br>Sign in again — no URL needed.</p>
+    <p style="font-size:.82rem;color:var(--tx2);text-align:center;margin-bottom:1.1rem;line-height:1.5">Your session ended.<br>Sign in again — no URL needed.</p>
     <div class="field"><label>User ID</label><input type="text" id="r-uid" placeholder="admin" autocomplete="username"/></div>
-    <div class="field"><label>Password</label><input type="password" id="r-pwd" placeholder="••••••••" autocomplete="current-password"/></div>
+    <div class="field"><label>Password</label><div class="pw"><input type="password" id="r-pwd" placeholder="••••••••" autocomplete="current-password"/><button type="button" aria-label="Show password" aria-pressed="false" onclick="togglePwd(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="off" d="M4 4l16 16"/></svg></button></div></div>
     <button class="btn btn-primary" id="r-btn" onclick="doReLogin()">Sign In Again</button>
     <div class="err-msg" id="r-err"></div>
   </div>
@@ -1559,7 +1696,7 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
   <!-- v3.4 — Saving tab removed; the Saving Google Sheet and its historical
        data are untouched and remain viewable via Admin → Reports → Saving
        Transaction Details. -->
-  <button class="fab" id="main-fab" onclick="onFabClick()">＋ Add Transaction</button>
+  <button class="fab" id="main-fab" onclick="onFabClick()" aria-label="Add Transaction" title="Add Transaction"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="fab" id="fin-fab" onclick="F.sub === 'chit' ? openChitForm() : openFinForm()">＋ Add Person</button>
   <button class="fab" id="rem-fab" onclick="openRemForm()">＋ Add Reminder</button>
   <button class="fab" id="rent-fab" onclick="RT.sub === 'water' ? openWaterForm() : openHouseForm()">＋ Add House</button>
@@ -1656,6 +1793,7 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
       <select class="rpt-type-pick" id="rpt-type-pick" onchange="onRptTypeChange()">
         <option value="user">User Report</option>
         <option value="monthly">Monthly Summary</option>
+        <option value="yearly">Yearly Spend Analysis</option>
         <option value="saving">Saving Transactions</option>
         <option value="master">Master Data</option>
       </select>
@@ -1664,12 +1802,20 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
         <input type="hidden" id="rpt-month-pick"/>
         <div class="cat-dropdown" id="rpt-month-pick-dropdown"></div>
       </div>
+      <select class="rpt-type-pick" id="rpt-year-pick" aria-label="Year" style="display:none" onchange="loadYearlyReport()"></select>
       <div class="topbar-spacer"></div>
     </div>
   </div>
 
   <!-- Report content -->
   <div class="content" id="rpt-content" style="padding-bottom:1.5rem">
+    <div class="fin-subtabs" id="rpt-period" style="display:none">
+      <button class="fin-subtab" id="rpt-p-monthly" onclick="setRptPeriod('monthly')">Monthly</button>
+      <button class="fin-subtab" id="rpt-p-yearly" onclick="setRptPeriod('yearly')">Yearly</button>
+    </div>
+
+    <!-- ── Yearly Spend Analysis (v5.5) ── -->
+    <div id="rpt-yearly-report" style="display:none"></div>
 
     <!-- ── User Report views ── -->
     <div id="rpt-user-report">
@@ -2017,7 +2163,7 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
       </div>
     </div>
     <div id="rm-v-text" style="display:none">
-      <div class="field"><label>Message <span style="color:var(--tx3);font-weight:400;text-transform:none">(you can change it)</span></label>
+      <div class="field"><label>Message <span style="color:var(--tx3);font-weight:400;text-transform:none">(changes show in Bill Image too)</span></label>
         <textarea id="rm-text" rows="9" style="height:44vh;min-height:11rem;font-size:.85rem;line-height:1.45"></textarea></div>
       <div class="sh-actions" style="grid-template-columns:2fr 1fr">
         <button class="btn btn-primary" onclick="sendRemind()">WhatsApp</button>
@@ -2279,7 +2425,8 @@ const S = {
 // ════════════════════════════════════════
 //  BOOT
 // ════════════════════════════════════════
-window.addEventListener("load", () => {
+// Not "load": that also waits for every picture
+document.addEventListener("DOMContentLoaded", () => {
   const savedUrl = localStorage.getItem(LS_URL) || "";
 
   // v2.9: URL field is hidden by default; only show on first-time setup
@@ -2300,7 +2447,37 @@ window.addEventListener("load", () => {
   } else {
     bootLogin();
   }
+  hideSplash();
 });
+
+function togglePwd(btn) {
+  const input = btn.parentNode.querySelector("input"), show = input.type === "password";
+  input.type = show ? "text" : "password";
+  btn.setAttribute("aria-pressed", show);
+  btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+}
+
+// After a sign-in (not on a refresh): data loads behind it. Goes to Home by itself after 2.5 s, or on a tap.
+let welcomeTimer = 0;
+function showWelcome() {
+  const bits = ["#ffb300", "#1e88ff", "#ec4899", "#22b455", "#fb8c00"];
+  g("wl-burst").innerHTML = Array.from({ length: 18 }, (_, i) => {
+    const a = (i / 18) * 2 * Math.PI, r = i % 2 ? 47 : 39;
+    return `<i style="left:${(50 + r * Math.cos(a)).toFixed(1)}%;top:${(48 + r * Math.sin(a)).toFixed(1)}%;width:${i % 3 ? 15 : 9}px;height:9px;rotate:${i * 47}deg;background:${bits[i % 5]};animation-delay:${i % 4 * 40}ms"></i>`;
+  }).join("");
+  const w = g("welcome-screen");
+  w.classList.remove("gone");
+  w.style.display = "flex";
+  clearTimeout(welcomeTimer);
+  welcomeTimer = setTimeout(closeWelcome, 2500);
+}
+function closeWelcome() {
+  clearTimeout(welcomeTimer);
+  const w = g("welcome-screen");
+  if (w.style.display === "none" || w.classList.contains("gone")) return;
+  w.classList.add("gone");
+  setTimeout(() => { w.style.display = "none"; }, 320);
+}
 
 function bootLogin() {
   g("login-screen").style.display = "flex";
@@ -2344,7 +2521,6 @@ function bootApp() {
   // Sync Master Data month picker (v3.3 — available to all logins)
   fillMonthCombo("md-month-pick", S.month);
 
-  g("main-fab").textContent = "＋ Add Transaction";
 
   startTimer();
   showSkeleton();
@@ -2415,6 +2591,8 @@ async function doLogin() {
         isAdmin   : !!res.isAdmin,
         expiresAt : res.expiresAt
       });
+      g("l-pwd").value = "";
+      showWelcome();
       bootApp();
     } else {
       showErr("l-err", res.error || "Invalid credentials. Check User ID and Password.");
@@ -2456,7 +2634,8 @@ async function doReLogin() {
       g("hm-user").textContent = S.userName || uid;
       startTimer();
       toast("Session renewed ✓", "success");
-      loadAll().then(loadAuto);
+      loadAll().then(() => { loadAuto(); initPush(); loadFinance(); loadChits(); });   // as at start: these may have failed too
+      if (g("reminder-section").style.display !== "none") loadReminders();
     } else {
       showErr("r-err", res.error || "Incorrect credentials.");
     }
@@ -2481,7 +2660,7 @@ function logout() {
 // ════════════════════════════════════════
 function startTimer() {
   clearInterval(S.timerTick);
-  S.timerTick = setInterval(() => {
+  const tick = () => {
     const left = new Date(S.expiresAt) - Date.now();
     const pill = g("timer-pill");
     if (left > 0) {
@@ -2493,9 +2672,12 @@ function startTimer() {
       pill.textContent = "Expired";
       pill.className   = "timer-pill red";
       clearInterval(S.timerTick);
+      if (!g("r-uid").value) g("r-uid").value = S.userId;
       g("relogin-bd").classList.add("open");
     }
-  }, 1000);
+  };
+  S.timerTick = setInterval(tick, 1000);
+  tick();
 }
 
 // ════════════════════════════════════════
@@ -2743,7 +2925,9 @@ async function loadReport() {
     showMasterData(true); // v3.6 — Master Data lives in its own screen, opened from the Reports dropdown
     return;
   }
-  if (type === "monthly") {
+  if (type === "yearly") {
+    await loadYearlyReport();
+  } else if (type === "monthly") {
     await loadMonthlySummaryReport();
   } else if (type === "saving") {
     await loadSavingReport();
@@ -2757,10 +2941,121 @@ function onRptTypeChange() {
   g("rpt-user-report").style.display    = type === "user"    ? "block" : "none";
   g("rpt-monthly-report").style.display = type === "monthly" ? "block" : "none";
   g("rpt-saving-report").style.display  = type === "saving"  ? "block" : "none";
+  g("rpt-yearly-report").style.display  = type === "yearly"  ? "block" : "none";
+  g("rpt-period").style.display         = type === "monthly" || type === "yearly" ? "" : "none";
+  g("rpt-p-monthly").classList.toggle("active", type === "monthly");
+  g("rpt-p-yearly").classList.toggle("active", type === "yearly");
+  g("rpt-year-pick").style.display      = type === "yearly" ? "" : "none";
   // Month picker only relevant for user/monthly reports
-  g("rpt-month-pick-combo").style.display = type === "saving" ? "" : "";
+  g("rpt-month-pick-combo").style.display = type === "yearly" ? "none" : "";
   loadReport();
 }
+
+// ── Yearly Spend Analysis (v5.5) ──
+const YR_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b"];   // colour-blind checked on .yr-card; top 5, rest is "Other"
+const YR = { data: null, run: 0 };
+
+function setRptPeriod(type) {
+  if (g("rpt-type-pick").value === type) return;
+  g("rpt-type-pick").value = type;
+  onRptTypeChange();
+}
+
+async function loadYearlyReport() {
+  const run = ++YR.run, box = g("rpt-yearly-report");
+  const fail = msg => { box.innerHTML = `<div class="empty"><div class="empty-ico">⚠️</div>${esc(msg)}</div>`; };
+  box.innerHTML = '<div class="empty"><div class="empty-ico">⏳</div>Loading year…</div>';
+  try {
+    const res = await apiGET({ action: "getYearlyReport", year: g("rpt-year-pick").value });
+    if (run !== YR.run) return;   // another year was picked meanwhile
+    if (!res.success) {
+      fail(/^Unknown action/.test(res.error || "") ? "Deploy the new Code.gs in Apps Script to use this report." : res.error || "Failed to load report");
+      return;
+    }
+    YR.data = res;
+    g("rpt-year-pick").innerHTML = res.years.map(y => `<option value="${+y}"${+y === +res.year ? " selected" : ""}>${+y}</option>`).join("");
+    renderYearlyReport();
+  } catch (e) {
+    if (run === YR.run) fail("Could not load the year. Check internet.");
+  }
+}
+
+// "35%", and "<1%" instead of a 0% for something that was spent
+const yrPct = (v, all) => { const p = all > 0 ? v / all * 100 : 0; return p > 0 && p < 1 ? "<1%" : Math.round(p) + "%"; };
+
+// Ring of parts [{ v, color }] with small gaps between them
+function yrRing(parts, all, middle) {
+  const R = 50, C = 2 * Math.PI * R, shown = parts.filter(p => p.v > 0), gap = shown.length > 1 ? 2.5 : 0;
+  let at = 0;
+  const arcs = shown.map(p => {
+    const len = p.v / all * C, arc = `<circle cx="64" cy="64" r="${R}" stroke="${p.color}" stroke-dasharray="${Math.max(.8, len - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}"/>`;
+    at += len;
+    return arc;
+  }).join("");
+  return `<div class="yr-ring" aria-hidden="true"><svg viewBox="0 0 128 128"><circle cx="64" cy="64" r="${R}" stroke="rgba(255,255,255,.1)"/>${arcs}</svg><div>${middle}</div></div>`;
+}
+
+function renderYearlyReport() {
+  const d = YR.data, box = g("rpt-yearly-report"), ms = d.months;
+  const sum = k => ms.reduce((t, m) => t + (+m[k] || 0), 0);
+  const inc = sum("income"), exp = sum("expense"), bal = inc - exp;
+  const head = `<div class="rpt-heading"><div class="rpt-heading-title">${+d.year} — Yearly Spend Analysis</div>
+    <div class="rpt-heading-sub">All users consolidated</div></div>`;
+  if (!inc && !exp) { box.innerHTML = head + '<div class="empty"><div class="empty-ico">📭</div>No transactions in this year</div>'; return; }
+
+  // Summary
+  const spent = ms.filter(m => m.expense > 0), avg = spent.length ? exp / spent.length : 0;
+  const top = spent.reduce((a, m) => !a || m.expense > a.expense ? m : a, null);
+  let html = head + `<div class="yr-card"><div class="yr-title">Year Summary</div><div class="yr-split">
+    ${yrRing(inc > 0 ? [{ v: Math.min(exp, inc), color: "#e76624" }] : [], inc, inc > 0 ? `<b>${yrPct(exp, inc)}</b><span>of income spent</span>` : "<span>No income added</span>")}
+    <div class="yr-keys">
+      <div><span>Income</span><b>${fmtINR(inc)}</b></div>
+      <div><span><i style="background:#e76624"></i>Expenses</span><b>${fmtINR(exp)}</b></div>
+      <div><span>${bal < 0 ? "Overspent" : "Balance"}</span><b class="${bal < 0 ? "neg" : "pos"}">${fmtINR(Math.abs(bal))}</b></div>
+    </div></div>`;
+  if (d.previous && exp > 0) {
+    const p = d.previous, diff = exp - p.expense, same = Math.round(Math.abs(diff) / p.expense * 100) === 0;
+    const when = p.upTo === "Dec" ? p.year : p.upTo === "Jan" ? `Jan ${p.year}` : `Jan–${p.upTo} ${p.year}`;
+    html += `<div class="yr-note">${same ? "About the same as" : `<b class="${diff > 0 ? "neg" : "pos"}">${diff > 0 ? "▲" : "▼"} ${yrPct(Math.abs(diff), p.expense)} ${diff > 0 ? "more" : "less"}</b> spent than in`} ${esc(when)} (${fmtINR(p.expense)})</div>`;
+  }
+  html += "</div>";
+  if (!top) { box.innerHTML = html; return; }
+
+  html += `<div class="ms-stats yr-stats">
+    <div class="ms-stat"><div class="ms-stat-lbl">Average per month</div><div class="ms-stat-val">${fmtINR(avg)}</div></div>
+    <div class="ms-stat"><div class="ms-stat-lbl">Highest month</div><div class="ms-stat-val">${esc(top.month)}</div></div></div>`;
+
+  // Months: tap a bar for its figures
+  html += `<div class="yr-card"><div class="yr-title">Spending by Month</div><div class="yr-pick" id="yr-pick" aria-live="polite"></div>
+    <div class="yr-bars">${ms.map((m, i) => `<button type="button" data-m="${i}" aria-label="${esc(m.month)}: ${fmtINR(m.expense)} spent"><span><i style="height:${(m.expense / top.expense * 100).toFixed(1)}%"></i></span>${esc(m.month)}</button>`).join("")}</div></div>`;
+
+  // Categories: top 5 in colour, the rest together as Other
+  const totals = {};
+  ms.forEach(m => Object.entries(m.cats || {}).forEach(([c, v]) => { totals[c] = (totals[c] || 0) + (+v || 0); }));
+  const cats = Object.entries(totals).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
+  const parts = cats.slice(0, 5).map(([name, v], i) => ({ name, v, color: YR_COLORS[i] }));
+  const rest = cats.slice(5).reduce((t, c) => t + c[1], 0);
+  if (rest > 0) parts.push({ name: `Other (${cats.length - 5})`, v: rest, color: "#93a39b" });
+  html += `<div class="yr-card"><div class="yr-title">Expense by Category</div><div class="yr-split">
+    ${yrRing(parts, exp, `<b>${cats.length}</b><span>${cats.length === 1 ? "category" : "categories"}</span>`)}
+    <div class="yr-keys">${parts.map(p => `<div><span><i style="background:${p.color}"></i>${esc(p.name)}</span><b>${yrPct(p.v, exp)}</b></div>`).join("")}</div></div></div>`;
+
+  html += `<div class="yr-card yr-list"><div class="yr-title">All Categories</div><div class="yr-note" style="margin:0 0 .3rem">Tap one to see its months</div>${cats.map(([name, v]) => `
+    <details><summary><span class="yr-ico">${ICONS[name] || "📌"}</span><span class="yr-name">${esc(name || "No category")}</span><b>${fmtINR(v)}</b><em>${yrPct(v, exp)}</em></summary>
+      <div class="yr-months">${ms.filter(m => +(m.cats || {})[name] > 0).map(m => `<div><span>${esc(m.month)}</span><b>${fmtINR(m.cats[name])}</b></div>`).join("")}</div></details>`).join("")}</div>`;
+  box.innerHTML = html;
+  pickYearMonth(ms.indexOf(top));
+}
+
+function pickYearMonth(i) {
+  const m = YR.data.months[i], bal = m.income - m.expense;
+  document.querySelectorAll(".yr-bars button").forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+  g("yr-pick").innerHTML = `<b>${esc(m.month)} · ${fmtINR(m.expense)} spent</b><span>Income ${fmtINR(m.income)} · ${bal < 0 ? "Over by" : "Left"} ${fmtINR(Math.abs(bal))}</span>`;
+}
+["click", "pointerover"].forEach(ev => g("rpt-yearly-report").addEventListener(ev, e => {
+  const b = e.target.closest(".yr-bars button");
+  if (b && (ev === "click" || e.pointerType === "mouse")) pickYearMonth(+b.dataset.m);
+}));
 
 async function loadUserReport() {
   const month = g("rpt-month-pick").value || S.month;
@@ -4020,8 +4315,20 @@ async function apiGET(params) {
     toast("No active session. Please sign in.", "error");
     throw new Error("No apiKey in state");
   }
-  params.apiKey = S.apiKey;
-  return apiFetch(S.url, params);
+  const key = params.apiKey = S.apiKey;
+  const res = await apiFetch(S.url, params);
+  // The server no longer accepts this sign-in: ask for the password now. An open form
+  // stays filled in behind it. (A late answer for an older key is not about this one.)
+  if (res && !res.success && /^(Invalid API key|No API key|API key|Session expired)/i.test(res.error || "")) {
+    res.error = "Signed out. Sign in again, then retry.";
+    if (key === S.apiKey) endSession();
+  }
+  return res;
+}
+
+function endSession() {
+  saveSession({ expiresAt: new Date(0).toISOString() });   // a refresh opens the sign-in page
+  startTimer();   // shows "Expired" and the sign-in popup
 }
 
 // Apps Script answers a crash/timeout/quota error with an HTML page that has
@@ -5658,20 +5965,21 @@ function rentRemindText(h, ym, kind = "both") {
   return lines.join("\n");
 }
 
-// The same bill as a picture (bill-image.js)
-async function rentBillImage(h, ym, kind) {
+// The same bill as a picture (bill-image.js). text = the message as edited: its
+// changes are made in the picture too. 4th item of a row = its line in the message.
+async function rentBillImage(h, ym, kind, text) {
   await Promise.all([700, 800].map(x => document.fonts.load(`${x} 40px 'Plus Jakarta Sans'`, "Rent ₹"))).catch(() => {});
   const b = rentBill(h, ym, kind), { r, w } = b, less = v => "− " + fmtINR(v);
-  const settled = x => x ? [x.paid > 0 && ["Already Paid", less(x.paid)], x.adj > 0 && ["Adjusted", less(x.adj)]] : [];
+  const settled = x => x ? [x.paid > 0 && ["Already Paid", less(x.paid), false, "Already Paid"], x.adj > 0 && ["Adjusted", less(x.adj), false, "Adjusted"]] : [];
   const rent = !b.hasRent ? null : [
-    r ? [b.rentLabel, fmtINR(r.rent), true] : ["Rent for this month", "No rent"],
-    b.prevRent.amt > 0 && ["Previous Rent Balance", fmtINR(b.prevRent.amt)],
-    b.deposit > 0 && ["Deposit Pending", fmtINR(b.deposit)], ...settled(r)].filter(Boolean);
+    r ? [b.rentLabel, fmtINR(r.rent), true, b.rentLabel] : ["Rent for this month", "No rent"],
+    b.prevRent.amt > 0 && ["Previous Rent Balance", fmtINR(b.prevRent.amt), false, `Previous Rent Balance (${b.prevRent.months.join(", ")})`],
+    b.deposit > 0 && ["Deposit Pending", fmtINR(b.deposit), false, "Deposit Pending"], ...settled(r)].filter(Boolean);
   const water = b.hasWater ? [
-    b.prevWater.amt > 0 && ["Previous Water Balance", fmtINR(b.prevWater.amt)],
-    ["Water Reading", w ? `${numIN(w.bill.prev)} – ${numIN(w.bill.present)}` : "Not taken yet"],
-    w && ["Water Bill", fmtINR(w.rent), true], ...settled(w)].filter(Boolean) : null;
-  const cv = drawBill({ title: b.title, month: ymLabel(ym), rent, water, total: fmtINR(b.total) });
+    b.prevWater.amt > 0 && ["Previous Water Balance", fmtINR(b.prevWater.amt), false, `Previous Water Balance (${b.prevWater.months.join(", ")})`],
+    w ? ["Water Reading", `${numIN(w.bill.prev)} – ${numIN(w.bill.present)}`, false, ["Previous", "Present"]] : ["Water Reading", "Not taken yet"],
+    w && ["Water Bill", fmtINR(w.rent), true, "Water Bill"], ...settled(w)].filter(Boolean) : null;
+  const cv = drawBill(billFromText({ title: b.title, month: ymLabel(ym), rent, water, total: fmtINR(b.total) }, rentRemindText(h, ym, kind), text));
   const blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
   if (!blob) throw new Error("no picture");
   return new File([blob], `${b.title.replace(/[^A-Za-z]+/g, "-")}-${ymLabel(ym).replace(" ", "-")}.png`, { type: "image/png" });
@@ -5691,18 +5999,31 @@ function showRemind() {
   const ph = rentPhone(h);
   g("rm-to").textContent = ph ? `To ${h.tenant ? h.tenant + " · " : ""}+${ph}` : "No phone saved — WhatsApp will ask which contact.";
   g("rm-text").value = rentRemindText(h, q.ym, q.kind);
-  // Made before the tap: iOS opens the share sheet only directly after one
+  remindView("image");
+}
+
+// Draws the picture from the message, unless it already shows this message.
+// Made before the tap: iOS opens the share sheet only directly after one.
+function drawRemind() {
+  const q = RT.remind, h = RT.houses.find(x => x.id === q.ids[q.i]), text = g("rm-text").value;
+  if (q.drawn === text) return;
+  q.drawn = text;
   q.file = null;
   g("rm-share").disabled = g("rm-save").disabled = true;
   g("rm-img").removeAttribute("src");
-  remindView("image");
-  rentBillImage(h, q.ym, q.kind).then(f => {
-    if (RT.remind !== q) return;   // another house was opened meanwhile
+  rentBillImage(h, q.ym, q.kind, text).then(f => {
+    if (RT.remind !== q || q.drawn !== text) return;   // another house or a newer text meanwhile
     q.file = f;
     if (RT.remindUrl) URL.revokeObjectURL(RT.remindUrl);
     g("rm-img").src = RT.remindUrl = URL.createObjectURL(f);
     g("rm-share").disabled = g("rm-save").disabled = false;
-  }).catch(e => { console.warn("bill image:", e); if (RT.remind === q) { remindView("text"); toast("Could not make the bill image. Send the text instead.", "error"); } });
+  }).catch(e => {
+    console.warn("bill image:", e);
+    if (RT.remind !== q || q.drawn !== text) return;
+    q.drawn = null;
+    remindView("text");
+    toast("Could not make the bill image. Send the text instead.", "error");
+  });
 }
 
 function remindView(v) {
@@ -5711,6 +6032,7 @@ function remindView(v) {
   g("rm-v-text").style.display = img ? "none" : "";
   g("rm-t-img").setAttribute("aria-pressed", img);
   g("rm-t-text").setAttribute("aria-pressed", !img);
+  if (img) drawRemind();
 }
 
 async function shareBill() {

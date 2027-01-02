@@ -81,6 +81,7 @@ function handleRequest(e) {
       case "cleanupLegacyMonthSheets": return respond(cleanupLegacyMonthSheets());   // v3.4
       case "getAdminReport":          return respond(getAdminReport(p));
       case "getMonthlySummaryReport": return respond(getMonthlySummaryReport(p)); // v2.6
+      case "getYearlyReport":         return respond(getYearlyReport(p));         // v5.5
       // v3.0 — Saving module
       case "addSavingTransaction":       return respond(addSavingTransaction(p));
       case "getSavingSummary":             return respond(getSavingSummary(p));
@@ -184,6 +185,7 @@ function login(p) {
     const expire = new Date(Date.now() + 30 * 60 * 1000);
     sheet.getRange(r + 1, keyIdx + 1).setValue(apiKey);
     sheet.getRange(r + 1, expIdx + 1).setValue(expire.toISOString());
+    addSession(apiKey, expire);
 
     // Resolve display name: Name column value, fallback to User_ID
     const displayName = (nameIdx >= 0 && String(data[r][nameIdx]).trim())
@@ -204,10 +206,22 @@ function login(p) {
   return { success: false, error: "Invalid User ID or Password." };
 }
 
+// Every sign-in has its own key until it expires. The Login sheet holds only the
+// latest one, so a second phone signing in used to make the first one's key invalid.
+function addSession(apiKey, expire) {
+  const props = PropertiesService.getScriptProperties(), all = props.getProperties();
+  Object.keys(all).forEach(function(k) {
+    if (k.indexOf("SESS_") === 0 && !(+all[k] > Date.now())) props.deleteProperty(k);
+  });
+  props.setProperty("SESS_" + apiKey, String(expire.getTime()));
+}
+
 function validateApiKey(apiKey) {
   if (!apiKey || apiKey === "undefined" || apiKey === "null") {
     return { valid: false, error: "No API key provided." };
   }
+  const until = PropertiesService.getScriptProperties().getProperty("SESS_" + String(apiKey).trim());
+  if (until) return +until > Date.now() ? { valid: true } : { valid: false, error: "Session expired. Please log in again." };
 
   const ss    = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_LOGIN);
@@ -1168,6 +1182,46 @@ function getMasterData(p) {
   const entry   = monthly.filter(function(m) { return m.month === month; })[0];
   if (!entry) return { success: false, error: "Month '" + month + "' not found." };
   return Object.assign({ success: true }, entry);
+}
+
+// v5.5 — Yearly Spend Analysis: all users' income and expense per month and
+// category for p.year. Without p.year: this year, or the latest year with data.
+// previous = the year before, limited to the same months, so that a running
+// year is not compared with a full one.
+function getYearlyReport(p) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), now = new Date().getFullYear(), found = {};
+  const keyPattern = new RegExp("^(" + MONTHS.join("|") + ")(\\d{2})$");
+  ss.getSheets().forEach(function(sh) {
+    const match = keyPattern.exec(sh.getName());
+    if (match) found[2000 + parseInt(match[2], 10)] = true;
+  });
+  found[now] = true;
+  const years = Object.keys(found).map(Number).sort(function(a, b) { return b - a; });
+  const has = function(t) { return t.income > 0 || t.expense > 0; };
+
+  let year = parseInt(p.year, 10), raw;
+  if (year) raw = getRawTotalsCached(ss, year);
+  else {
+    const past = years.filter(function(y) { return y <= now; });
+    for (let i = 0; i < past.length; i++) {
+      year = past[i]; raw = getRawTotalsCached(ss, year);
+      if (raw.some(has)) break;
+    }
+    if (!raw.some(has)) { year = now; raw = getRawTotalsCached(ss, now); }
+  }
+
+  let last = -1;
+  raw.forEach(function(t, i) { if (has(t)) last = i; });
+  let previous = null;
+  if (last >= 0 && found[year - 1]) {
+    const part = getRawTotalsCached(ss, year - 1).slice(0, last + 1);
+    const expense = part.reduce(function(s, t) { return s + t.expense; }, 0);
+    if (expense > 0) previous = { year: year - 1, expense: expense, upTo: MONTHS[last] };
+  }
+  return {
+    success: true, year: year, years: years, previous: previous,
+    months: raw.map(function(t, i) { return { month: MONTHS[i], income: t.income, expense: t.expense, cats: t.catMap || {} }; })
+  };
 }
 
 // Scans every sheet whose name matches a month-key pattern (e.g. "May26")

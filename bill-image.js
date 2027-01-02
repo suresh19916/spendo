@@ -3,7 +3,10 @@
 //   title, month,
 //   rent:  [[label, value, strong]] or null,   rows of the blue box
 //   water: [[label, value, strong]] or null,   rows of the green box
-//   total }
+//   total, totalLabel,
+//   pay, ebill,   own text for the two boxes at the bottom (undefined = standard text, "" = no box)
+//   notes }       extra lines, shown in a box of their own
+// billFromText(b, was, now) returns b changed the way the message was edited.
 (() => {
   const W = 1254, NAVY = "#04305f", INK = "#0b1b3f", RED = "#cc0808";
   const FONT = "'Plus Jakarta Sans','Noto Sans',Arial,sans-serif";
@@ -66,21 +69,144 @@
     });
   }
 
+  // Lines of `t` at most `max` wide in the current font; a word longer than a line is cut
+  function wrap(c, t, max) {
+    const out = [];
+    t.split("\n").forEach(part => {
+      let line = "";
+      part.split(/\s+/).filter(Boolean).forEach(word => {
+        if (line && c.measureText(line + " " + word).width <= max) { line += " " + word; return; }
+        if (line) out.push(line);
+        line = "";
+        for (const ch of word) {
+          if (line && c.measureText(line + ch).width > max) { out.push(line); line = ""; }
+          line += ch;
+        }
+      });
+      if (line) out.push(line);
+    });
+    return out;
+  }
+  // Wrapped text centred on cy, shrunk until it fits the height
+  function para(c, t, x, cy, max, height, size) {
+    let l;
+    do { c.font = `700 ${size}px ${FONT}`; l = wrap(c, t, max); } while (l.length * size * 1.35 > height && --size > 14);
+    l.forEach((s, i) => text(c, s, x, cy + (i - (l.length - 1) / 2) * size * 1.35, size, max + 2, INK));
+  }
+
+  // ── Edited message to picture ──
+  // was = the message as the app wrote it, now = as the user left it. Lines that did not
+  // change keep their place and look; a changed line changes its row, a deleted line
+  // removes it, a new "name: amount" line becomes a row and any other new line a note.
+  // Rows of b carry the name(s) of their message line as 4th item.
+  const plain = s => s.replace(/\*([^*]+)\*/g, "$1").trim();
+  function readMessage(msg) {
+    const m = { head: [], items: [], other: [], total: null, foot: [] };
+    let started = false;
+    msg.split("\n").map(s => s.trim()).filter(Boolean).forEach(raw => {
+      const s = plain(raw), kv = s.match(/^([^:]+?)\s*:\s*(.*\d.*)$/);
+      if (m.total) m.foot.push(s);
+      else if (kv && /total/i.test(kv[1])) m.total = { label: kv[1], value: kv[2] };
+      else if (kv) { started = true; m.items.push({ label: kv[1], value: kv[2] }); }
+      else if (/^(meter reading|amount)$/i.test(s)) started = true;
+      else if (started) m.other.push(s);
+      else m.head.push({ s, bold: /^\*.*\*$/.test(raw) });
+    });
+    return m;
+  }
+
+  window.billFromText = function (b, was, now) {
+    if (now.trim() === was.trim() || !now.trim()) return b;
+    const o = readMessage(was), n = readMessage(now), out = { ...b, notes: [] };
+
+    // Heading: "Title - Month"
+    const headOf = m => m.head.find(x => x.bold) || (m.head.length > 1 ? m.head[m.head.length - 1] : null);
+    const oh = headOf(o), nh = headOf(n);
+    if (nh && nh.s !== oh.s) {   // no heading left: the picture keeps the standard one
+      const cut = s => { const k = s.match(/^(.*\S)\s+[-–—]\s+(.+)$/); return k ? [k[1], k[2]] : [s, ""]; };
+      const [t, mon] = cut(nh.s);
+      out.title = t;
+      if (mon !== cut(oh.s)[1]) out.month = mon;
+    }
+    n.head.forEach(x => { if (x !== nh && !o.head.some(y => y.s === x.s)) out.notes.push(x.s); });
+
+    // Pair every old line with its new one: same name first, then same amount
+    const used = new Set(), pair = new Map();
+    ["label", "value"].forEach(k => o.items.forEach(x => {
+      if (pair.has(x)) return;
+      const y = n.items.find(z => !used.has(z) && z[k] === x[k]);
+      if (y) { pair.set(x, y); used.add(y); }
+    }));
+    const drawn = new Set();   // new lines already in the picture
+    const find = name => { const x = o.items.find(i => i.label === name); return { x, y: pair.get(x) }; };
+    const redo = list => list && list.map(row => {
+      const [label, value, strong, src] = row;
+      if (!src) return row;
+      if (Array.isArray(src)) {   // meter reading: two lines in one row
+        const two = src.map(find);
+        two.forEach(t => t.y && drawn.add(t.y));
+        const v = two.filter(t => t.y).map(t => t.y.value).join(" – ");
+        return v ? [label, v, strong, src] : null;
+      }
+      const { x, y } = find(src);
+      if (!y) return null;
+      const same = y.value === x.value;
+      if (!same && drawn.has(y)) return null;   // "Already Paid" of both boxes: a new amount is shown once
+      drawn.add(y);
+      return [y.label === x.label ? label : y.label, same ? value : (/^−/.test(value) ? "− " : "") + y.value.replace(/^[-−]\s*/, /^−/.test(value) ? "" : "$&"), strong, src];
+    }).filter(Boolean);
+    out.rent = redo(b.rent); out.water = redo(b.water);
+
+    // New lines, and changed lines the picture normally leaves out ("Used")
+    n.items.forEach(y => {
+      if (drawn.has(y) || o.items.some(x => x.label === y.label && x.value === y.value)) return;
+      let to = /water|meter|litre|liter/i.test(y.label + y.value) ? "water" : "rent";
+      if (!b[to]) to = to === "rent" ? "water" : "rent";
+      out[to] = (out[to] || []).filter(r => r[3]).concat([[y.label, y.value, false, y.label]]);
+    });
+    ["rent", "water"].forEach(k => { if (out[k] && !out[k].length) out[k] = null; });
+    n.other.forEach(s => { if (!o.other.includes(s)) out.notes.push(s); });
+
+    out.total = n.total ? n.total.value : "";
+    if (n.total) out.totalLabel = n.total.label;
+
+    // Below the total: electricity box, how-to-pay box, the rest are notes.
+    // Without a total line the same sentences are found in `other`.
+    const foot = n.foot.concat(n.total ? [] : n.other), isE = s => /electric/i.test(s), isPay = s => !isE(s) && /\b(upi|cash|pay|gpay|phonepe|paytm)\b/i.test(s);
+    const slot = (key, test, room) => {
+      const old = o.foot.filter(test), mine = foot.filter(test), keep = [];
+      let len = 0;
+      mine.forEach(s => { if (!keep.length || len + s.length <= room) { keep.push(s); len += s.length; } else out.notes.push(s); });
+      if (keep.join("\n") !== old.join("\n")) out[key] = keep.join("\n");
+    };
+    slot("pay", isPay, 110); slot("ebill", isE, 220);
+    const boxed = s => isE(s) || isPay(s);
+    if (!n.total) out.notes = out.notes.filter(s => !boxed(s) || !foot.includes(s));
+    foot.forEach(s => { if (!boxed(s) && !o.foot.includes(s) && !out.notes.includes(s)) out.notes.push(s); });
+    if (!n.total) out.notes = out.notes.filter(s => !o.foot.includes(s));
+    return out;
+  };
+
   window.drawBill = function (b) {
     const rh = b.rent ? Math.max(184, 62 + b.rent.length * 71) : 0, wh = b.water ? Math.max(204, 40 + b.water.length * 71) : 0;
-    const H = 264 + (rh && rh + 18) + (wh && wh + 18) + 162 + 26 + 260 + 16;
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const c = cv.getContext("2d");
+    const cv = document.createElement("canvas"), c = cv.getContext("2d");
+    c.font = `700 40px ${FONT}`;
+    const notes = b.notes && b.notes.length ? wrap(c, b.notes.join("\n"), 1130) : [], nh = notes.length && notes.length * 56 + 52;
+    const hasPay = b.pay !== "", hasE = b.ebill !== "", hasTotal = !!b.total;
+    const H = 264 + (rh && rh + 18) + (wh && wh + 18) + (hasTotal ? 162 + 26 : 0) + (hasPay || hasE ? 260 + 16 : 0) + (nh && nh + 16);
+    cv.width = W; cv.height = H;   // also resets the context
     c.fillStyle = "#ffffff"; c.fillRect(0, 0, W, H);
 
     // Heading
     box(c, 14, 14, 1226, 232, 38, NAVY);
     shape(c, 62, 34, 1, HOUSE);
     bar(c, 330, 42, 180, "#ffffff", 6);
-    text(c, b.title, 785, 90, 92, 830, "#ffffff", 800, "center");
-    const mw = text(c, `– ${b.month} –`, 785, 182, 68, 520, "#ffe000", 800, "center");
-    c.fillStyle = "#5fb0ff";
-    [[392, 785 - mw / 2 - 24], [785 + mw / 2 + 24, 1180]].forEach(([a, z]) => c.fillRect(a, 180, Math.max(0, z - a), 4));
+    text(c, b.title, 785, b.month ? 90 : 130, 92, 830, "#ffffff", 800, "center");
+    if (b.month) {
+      const mw = text(c, `– ${b.month} –`, 785, 182, 68, 520, "#ffe000", 800, "center");
+      c.fillStyle = "#5fb0ff";
+      [[392, 785 - mw / 2 - 24], [785 + mw / 2 + 24, 1180]].forEach(([a, z]) => c.fillRect(a, 180, Math.max(0, z - a), 4));
+    }
 
     let y = 264;
     if (b.rent) {
@@ -100,26 +226,42 @@
     }
 
     // Total
-    box(c, 16, y, 1222, 162, 30, "#ffe47c");
-    shape(c, 88, y + 14, 1, BAG);
-    text(c, "₹", 150, y + 106, 62, 80, "#ffffff", 800, "center");
-    text(c, "Total Payable", 288, y + 84, 68, 480, INK, 800);
-    text(c, ":", 800, y + 84, 62, 30, INK);
-    text(c, b.total, 1204, y + 84, 88, 360, RED, 800, "right");
-    y += 162 + 26;
+    if (hasTotal) {
+      box(c, 16, y, 1222, 162, 30, "#ffe47c");
+      shape(c, 88, y + 14, 1, BAG);
+      text(c, "₹", 150, y + 106, 62, 80, "#ffffff", 800, "center");
+      text(c, b.totalLabel || "Total Payable", 288, y + 84, 68, 480, INK, 800);
+      text(c, ":", 800, y + 84, 62, 30, INK);
+      text(c, b.total, 1204, y + 84, 88, 360, RED, 800, "right");
+      y += 162 + 26;
+    }
 
-    // How to pay + electricity bill
-    box(c, 16, y, 536, 260, 30, "#ddd6fb");
-    shape(c, 62, y + 30, 1, PHONE);
-    text(c, "UPI", 119, y + 124, 40, 80, NAVY, 800, "center");
-    bar(c, 212, y + 40, 180, NAVY);
-    ["Pay Via UPI", "Or Cash."].forEach((t, i) => text(c, t, 244, y + 98 + i * 64, 42, 290, INK));
-    box(c, 567, y, 671, 260, 30, "#c9f1e5");
-    shape(c, 606, y + 27, 1, EBILL);
-    ["ELECTRICITY", "BILL"].forEach((t, i) => text(c, t, 679, y + 62 + i * 27, 21, 122, NAVY, 800, "center"));
-    bar(c, 783, y + 30, 200, NAVY);
-    ["Collect the electricity", "bill from my home and", "pay before the due date", "to avoid disconnection."]
-      .forEach((t, i) => text(c, t, 818, y + 54 + i * 51, 36, 396, INK));
+    // How to pay + electricity bill; one alone takes the full width
+    if (hasPay) {
+      const w = hasE ? 536 : 1222;
+      box(c, 16, y, w, 260, 30, "#ddd6fb");
+      shape(c, 62, y + 30, 1, PHONE);
+      text(c, "UPI", 119, y + 124, 40, 80, NAVY, 800, "center");
+      bar(c, 212, y + 40, 180, NAVY);
+      if (b.pay) para(c, b.pay, 244, y + 130, w - 246, 216, 42);
+      else ["Pay Via UPI", "Or Cash."].forEach((t, i) => text(c, t, 244, y + 98 + i * 64, 42, 290, INK));
+    }
+    if (hasE) {
+      const x = hasPay ? 567 : 16;
+      box(c, x, y, 1238 - x, 260, 30, "#c9f1e5");
+      shape(c, x + 39, y + 27, 1, EBILL);
+      ["ELECTRICITY", "BILL"].forEach((t, i) => text(c, t, x + 112, y + 62 + i * 27, 21, 122, NAVY, 800, "center"));
+      bar(c, x + 216, y + 30, 200, NAVY);
+      if (b.ebill) para(c, b.ebill, x + 251, y + 130, 1214 - x - 251, 220, 36);
+      else ["Collect the electricity", "bill from my home and", "pay before the due date", "to avoid disconnection."]
+        .forEach((t, i) => text(c, t, x + 251, y + 54 + i * 51, 36, 396, INK));
+    }
+    if (hasPay || hasE) y += 260 + 16;
+
+    if (nh) {
+      box(c, 16, y, 1222, nh, 30, "#eef1f6");
+      notes.forEach((t, i) => text(c, t, 62, y + 26 + 28 + i * 56, 40, 1132, INK));
+    }
     return cv;
   };
 })();
