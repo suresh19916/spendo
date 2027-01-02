@@ -4028,7 +4028,7 @@ function pushReminders(ss, last, now) {
       const at = e.start.getTime() - min * 60000;
       if (at <= last || at > now) return;
       const when = (min >= 1440 ? "Tomorrow " : min ? "Today " : "") + Utilities.formatDate(e.start, tz, "h:mm a");
-      out.push({ user: e.user, title: e.title, body: min ? when : e.desc || when, tag: e.key });
+      out.push({ user: e.user, title: e.title, body: (e.desc ? e.desc + "\n" : "") + when, tag: e.key });
     });
   });
   return out;

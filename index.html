@@ -1264,6 +1264,14 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
   padding:calc(.7rem + 26px) .95rem .6rem;transition:background .12s}   /* 26px reach up behind the header: nothing shows in its round corners */
 .rent-stick .fin-subtabs{margin-bottom:0}
 .tx-act{min-height:31px;padding:.24rem .7rem;font-size:.72rem}
+/* ─── Expenses tab: even line spacing in Top Spending Categories and Transactions ─── */
+#cats-list .cat-name{line-height:1.4;margin-bottom:.4rem}
+#cats-list .cat-amt{line-height:1.4}
+#tx-list .tx-cat,#tx-list .tx-amt{line-height:1.3}
+#tx-list .tx-sub{line-height:1.45;margin-top:.1rem}
+#tx-list .tx-card{padding:.5rem .9rem;align-items:center}
+#tx-list .tx-acts,#tx-list .tx-lock{margin-top:.15rem}
+#tx-list .tx-user{line-height:1.3}
 </style>
 </head>
 <body>
@@ -1896,7 +1904,7 @@ input:not([type="checkbox"]),select,textarea{font-size:16px!important}
         <option value="0">Only at the time</option>
       </select></div>
     </div>
-    <div class="field"><label>Note <span style="color:var(--tx3);font-weight:400;text-transform:none">(optional)</span></label><textarea id="rem-note" placeholder="Shown in the calendar event"></textarea></div>
+    <div class="field"><label>Note <span style="color:var(--tx3);font-weight:400;text-transform:none">(optional)</span></label><textarea id="rem-note" placeholder="Shown in the notification and calendar event"></textarea></div>
     <label class="chit-check"><input type="checkbox" id="rem-active" checked/> Reminder on</label>
     <input type="hidden" id="rem-id"/>
     <div class="sh-actions">
